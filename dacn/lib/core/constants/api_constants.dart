@@ -17,6 +17,8 @@ class ApiConstants {
   static const String createChild = '/children';
   static String getChildrenByParent(int parentId) => '/children/$parentId';
   static String getChildDetail(int id) => '/children/detail/$id';
+  static String updateChildAvatar(int id) => '/children/$id/avatar';
+  static String deleteChild(int id) => '/children/$id';
 
   // Schedule endpoints
   static const String createSchedule = '/schedules';

@@ -4,6 +4,8 @@ import '../../viewmodels/child_viewmodel.dart';
 import '../../viewmodels/schedule_viewmodel.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/services/storage_service.dart';
+import '../../widgets/custom_card.dart';
+import '../../widgets/custom_button.dart';
 import 'package:intl/intl.dart';
 
 class AddScheduleScreen extends StatefulWidget {
@@ -22,21 +24,13 @@ class _AddScheduleScreenState extends State<AddScheduleScreen> {
   TimeOfDay? _endTime;
   DateTime? _selectedDate;
 
-  final List<String> _scheduleTypes = [
-    'study',
-    'play',
-    'sleep',
-    'meal',
-    'other',
+  final List<Map<String, dynamic>> _scheduleTypes = [
+    {'value': 'study', 'label': 'Học tập', 'icon': Icons.school, 'color': AppColors.primaryBlue},
+    {'value': 'play', 'label': 'Vui chơi', 'icon': Icons.sports_esports, 'color': AppColors.secondaryOrange},
+    {'value': 'sleep', 'label': 'Ngủ', 'icon': Icons.bedtime, 'color': AppColors.accentPurple},
+    {'value': 'meal', 'label': 'Ăn uống', 'icon': Icons.restaurant, 'color': AppColors.accentGreen},
+    {'value': 'other', 'label': 'Khác', 'icon': Icons.event, 'color': AppColors.textSecondary},
   ];
-
-  final Map<String, String> _typeLabels = {
-    'study': 'Học tập',
-    'play': 'Vui chơi',
-    'sleep': 'Ngủ',
-    'meal': 'Ăn uống',
-    'other': 'Khác',
-  };
 
   @override
   void initState() {
@@ -57,6 +51,16 @@ class _AddScheduleScreenState extends State<AddScheduleScreen> {
     final time = await showTimePicker(
       context: context,
       initialTime: _startTime ?? TimeOfDay.now(),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: ColorScheme.light(
+              primary: AppColors.primaryBlue,
+            ),
+          ),
+          child: child!,
+        );
+      },
     );
     if (time != null) {
       setState(() => _startTime = time);
@@ -67,6 +71,16 @@ class _AddScheduleScreenState extends State<AddScheduleScreen> {
     final time = await showTimePicker(
       context: context,
       initialTime: _endTime ?? TimeOfDay.now(),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: ColorScheme.light(
+              primary: AppColors.primaryBlue,
+            ),
+          ),
+          child: child!,
+        );
+      },
     );
     if (time != null) {
       setState(() => _endTime = time);
@@ -79,6 +93,16 @@ class _AddScheduleScreenState extends State<AddScheduleScreen> {
       initialDate: _selectedDate ?? DateTime.now(),
       firstDate: DateTime.now(),
       lastDate: DateTime.now().add(const Duration(days: 365)),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: ColorScheme.light(
+              primary: AppColors.primaryBlue,
+            ),
+          ),
+          child: child!,
+        );
+      },
     );
     if (date != null) {
       setState(() => _selectedDate = date);
@@ -93,9 +117,13 @@ class _AddScheduleScreenState extends State<AddScheduleScreen> {
         _startTime == null ||
         _endTime == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Vui lòng điền đầy đủ thông tin'),
+        SnackBar(
+          content: const Text('Vui lòng điền đầy đủ thông tin'),
           backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
       );
       return;
@@ -119,9 +147,13 @@ class _AddScheduleScreenState extends State<AddScheduleScreen> {
 
     if (success && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Thêm lịch thành công'),
+        SnackBar(
+          content: const Text('Thêm lịch thành công'),
           backgroundColor: AppColors.success,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
       );
       Navigator.of(context).pop();
@@ -130,6 +162,10 @@ class _AddScheduleScreenState extends State<AddScheduleScreen> {
         SnackBar(
           content: Text(scheduleViewModel.errorMessage ?? 'Thêm lịch thất bại'),
           backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
       );
     }
@@ -140,7 +176,7 @@ class _AddScheduleScreenState extends State<AddScheduleScreen> {
     return Scaffold(
       backgroundColor: AppColors.backgroundLight,
       appBar: AppBar(
-        title: const Text('Thêm lịch'),
+        title: const Text('Thêm lịch trình'),
         backgroundColor: AppColors.primaryBlue,
         foregroundColor: Colors.white,
       ),
@@ -151,6 +187,35 @@ class _AddScheduleScreenState extends State<AddScheduleScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Header Icon
+              CustomCard(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 80,
+                      height: 80,
+                      decoration: BoxDecoration(
+                        gradient: AppColors.primaryGradient,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.schedule,
+                        color: AppColors.textWhite,
+                        size: 40,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Tạo lịch trình mới',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
               // Child selection
               Consumer<ChildViewModel>(
                 builder: (context, childViewModel, _) {
@@ -159,9 +224,6 @@ class _AddScheduleScreenState extends State<AddScheduleScreen> {
                     decoration: const InputDecoration(
                       labelText: 'Chọn trẻ',
                       prefixIcon: Icon(Icons.child_care),
-                      border: OutlineInputBorder(),
-                      filled: true,
-                      fillColor: AppColors.backgroundWhite,
                     ),
                     items: childViewModel.children.map((child) {
                       return DropdownMenuItem(
@@ -179,101 +241,211 @@ class _AddScheduleScreenState extends State<AddScheduleScreen> {
                   );
                 },
               ),
-              const SizedBox(height: 16),
-              // Type selection
-              DropdownButtonFormField<String>(
-                value: _selectedType,
-                decoration: const InputDecoration(
-                  labelText: 'Loại hoạt động',
-                  prefixIcon: Icon(Icons.category),
-                  border: OutlineInputBorder(),
-                  filled: true,
-                  fillColor: AppColors.backgroundWhite,
+              const SizedBox(height: 24),
+              // Type selection with icons
+              Text(
+                'Loại hoạt động',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
                 ),
-                items: _scheduleTypes.map((type) {
-                  return DropdownMenuItem(
-                    value: type,
-                    child: Text(_typeLabels[type]!),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: _scheduleTypes.map((type) {
+                  final isSelected = _selectedType == type['value'];
+                  return GestureDetector(
+                    onTap: () => setState(() => _selectedType = type['value']),
+                    child: Container(
+                      width: (MediaQuery.of(context).size.width - 44) / 3,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? (type['color'] as Color).withOpacity(0.1)
+                            : AppColors.backgroundWhite,
+                        border: Border.all(
+                          color: isSelected
+                              ? type['color'] as Color
+                              : AppColors.textLight.withOpacity(0.3),
+                          width: isSelected ? 2 : 1,
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Column(
+                        children: [
+                          Icon(
+                            type['icon'] as IconData,
+                            color: type['color'] as Color,
+                            size: 32,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            type['label'] as String,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                              color: type['color'] as Color,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
+                    ),
                   );
                 }).toList(),
-                onChanged: (value) => setState(() => _selectedType = value),
-                validator: (value) {
-                  if (value == null) {
-                    return 'Vui lòng chọn loại hoạt động';
-                  }
-                  return null;
-                },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 24),
               // Date selection
-              InkWell(
+              CustomCard(
                 onTap: _selectDate,
-                child: InputDecorator(
-                  decoration: const InputDecoration(
-                    labelText: 'Ngày',
-                    prefixIcon: Icon(Icons.calendar_today),
-                    border: OutlineInputBorder(),
-                    filled: true,
-                    fillColor: AppColors.backgroundWhite,
-                  ),
-                  child: Text(
-                    _selectedDate != null
-                        ? DateFormat('dd/MM/yyyy').format(_selectedDate!)
-                        : 'Chọn ngày',
-                  ),
+                padding: const EdgeInsets.all(20),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryBlue.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.calendar_today,
+                        color: AppColors.primaryBlue,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Ngày',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textLight,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            _selectedDate != null
+                                ? DateFormat('EEEE, dd MMMM yyyy', 'vi').format(_selectedDate!)
+                                : 'Chọn ngày',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.arrow_forward_ios, size: 16),
+                  ],
                 ),
               ),
               const SizedBox(height: 16),
               // Start time
-              InkWell(
+              CustomCard(
                 onTap: _selectStartTime,
-                child: InputDecorator(
-                  decoration: const InputDecoration(
-                    labelText: 'Giờ bắt đầu',
-                    prefixIcon: Icon(Icons.access_time),
-                    border: OutlineInputBorder(),
-                    filled: true,
-                    fillColor: AppColors.backgroundWhite,
-                  ),
-                  child: Text(
-                    _startTime != null
-                        ? _startTime!.format(context)
-                        : 'Chọn giờ bắt đầu',
-                  ),
+                padding: const EdgeInsets.all(20),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: AppColors.secondaryOrange.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.access_time,
+                        color: AppColors.secondaryOrange,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Giờ bắt đầu',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textLight,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            _startTime != null
+                                ? _startTime!.format(context)
+                                : 'Chọn giờ bắt đầu',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.arrow_forward_ios, size: 16),
+                  ],
                 ),
               ),
               const SizedBox(height: 16),
               // End time
-              InkWell(
+              CustomCard(
                 onTap: _selectEndTime,
-                child: InputDecorator(
-                  decoration: const InputDecoration(
-                    labelText: 'Giờ kết thúc',
-                    prefixIcon: Icon(Icons.access_time),
-                    border: OutlineInputBorder(),
-                    filled: true,
-                    fillColor: AppColors.backgroundWhite,
-                  ),
-                  child: Text(
-                    _endTime != null
-                        ? _endTime!.format(context)
-                        : 'Chọn giờ kết thúc',
-                  ),
+                padding: const EdgeInsets.all(20),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: AppColors.accentGreen.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.access_time,
+                        color: AppColors.accentGreen,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Giờ kết thúc',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textLight,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            _endTime != null
+                                ? _endTime!.format(context)
+                                : 'Chọn giờ kết thúc',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.arrow_forward_ios, size: 16),
+                  ],
                 ),
               ),
               const SizedBox(height: 32),
               // Submit button
-              ElevatedButton(
+              CustomButton(
+                text: 'Tạo lịch trình',
                 onPressed: _submit,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryBlue,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                ),
-                child: const Text(
-                  'Thêm lịch',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
+                icon: Icons.check,
+                useGradient: true,
               ),
             ],
           ),
@@ -282,4 +454,3 @@ class _AddScheduleScreenState extends State<AddScheduleScreen> {
     );
   }
 }
-

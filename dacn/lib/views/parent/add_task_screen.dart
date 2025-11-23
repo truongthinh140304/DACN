@@ -4,6 +4,8 @@ import '../../viewmodels/child_viewmodel.dart';
 import '../../viewmodels/task_viewmodel.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/services/storage_service.dart';
+import '../../widgets/custom_card.dart';
+import '../../widgets/custom_button.dart';
 
 class AddTaskScreen extends StatefulWidget {
   const AddTaskScreen({super.key});
@@ -16,9 +18,9 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
-  final _rewardController = TextEditingController(text: '0');
   final StorageService _storageService = StorageService();
   int? _selectedChildId;
+  double _reward = 0;
 
   @override
   void initState() {
@@ -30,7 +32,6 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
   void dispose() {
     _titleController.dispose();
     _descriptionController.dispose();
-    _rewardController.dispose();
     super.dispose();
   }
 
@@ -47,15 +48,17 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
 
     if (_selectedChildId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Vui lòng chọn trẻ'),
+        SnackBar(
+          content: const Text('Vui lòng chọn trẻ'),
           backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
       );
       return;
     }
-
-    final reward = int.tryParse(_rewardController.text) ?? 0;
 
     final taskViewModel = Provider.of<TaskViewModel>(context, listen: false);
     final success = await taskViewModel.createTask(
@@ -64,14 +67,18 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
       description: _descriptionController.text.trim().isEmpty
           ? null
           : _descriptionController.text.trim(),
-      reward: reward,
+      reward: _reward.toInt(),
     );
 
     if (success && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Thêm nhiệm vụ thành công'),
+        SnackBar(
+          content: const Text('Thêm nhiệm vụ thành công'),
           backgroundColor: AppColors.success,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
       );
       Navigator.of(context).pop();
@@ -80,6 +87,10 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
         SnackBar(
           content: Text(taskViewModel.errorMessage ?? 'Thêm nhiệm vụ thất bại'),
           backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
       );
     }
@@ -101,6 +112,35 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Header Icon
+              CustomCard(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 80,
+                      height: 80,
+                      decoration: BoxDecoration(
+                        gradient: AppColors.secondaryGradient,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.task_alt,
+                        color: AppColors.textWhite,
+                        size: 40,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Tạo nhiệm vụ mới',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
               // Child selection
               Consumer<ChildViewModel>(
                 builder: (context, childViewModel, _) {
@@ -109,9 +149,6 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                     decoration: const InputDecoration(
                       labelText: 'Chọn trẻ',
                       prefixIcon: Icon(Icons.child_care),
-                      border: OutlineInputBorder(),
-                      filled: true,
-                      fillColor: AppColors.backgroundWhite,
                     ),
                     items: childViewModel.children.map((child) {
                       return DropdownMenuItem(
@@ -129,16 +166,14 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                   );
                 },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 24),
               // Title
               TextFormField(
                 controller: _titleController,
                 decoration: const InputDecoration(
                   labelText: 'Tiêu đề nhiệm vụ',
                   prefixIcon: Icon(Icons.title),
-                  border: OutlineInputBorder(),
-                  filled: true,
-                  fillColor: AppColors.backgroundWhite,
+                  hintText: 'Ví dụ: Dọn dẹp phòng',
                 ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
@@ -147,7 +182,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                   return null;
                 },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 24),
               // Description
               TextFormField(
                 controller: _descriptionController,
@@ -155,47 +190,109 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                 decoration: const InputDecoration(
                   labelText: 'Mô tả (tùy chọn)',
                   prefixIcon: Icon(Icons.description),
-                  border: OutlineInputBorder(),
-                  filled: true,
-                  fillColor: AppColors.backgroundWhite,
+                  hintText: 'Mô tả chi tiết về nhiệm vụ...',
                 ),
               ),
-              const SizedBox(height: 16),
-              // Reward
-              TextFormField(
-                controller: _rewardController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Điểm thưởng',
-                  prefixIcon: Icon(Icons.star),
-                  border: OutlineInputBorder(),
-                  filled: true,
-                  fillColor: AppColors.backgroundWhite,
-                  helperText: 'Số điểm trẻ sẽ nhận khi hoàn thành',
+              const SizedBox(height: 24),
+              // Reward Slider
+              CustomCard(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: AppColors.accentYellow.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.star,
+                            color: AppColors.accentYellow,
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Điểm thưởng',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textLight,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${_reward.toInt()} điểm',
+                                style: const TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.accentYellow,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    Slider(
+                      value: _reward,
+                      min: 0,
+                      max: 100,
+                      divisions: 20,
+                      activeColor: AppColors.accentYellow,
+                      inactiveColor: AppColors.textLight.withOpacity(0.3),
+                      label: '${_reward.toInt()} điểm',
+                      onChanged: (value) {
+                        setState(() {
+                          _reward = value;
+                        });
+                      },
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '0',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textLight,
+                          ),
+                        ),
+                        Text(
+                          '100',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textLight,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Trẻ sẽ nhận số điểm này khi hoàn thành nhiệm vụ',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textLight,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  ],
                 ),
-                validator: (value) {
-                  if (value != null && value.isNotEmpty) {
-                    final reward = int.tryParse(value);
-                    if (reward == null || reward < 0) {
-                      return 'Điểm thưởng phải là số dương';
-                    }
-                  }
-                  return null;
-                },
               ),
               const SizedBox(height: 32),
               // Submit button
-              ElevatedButton(
+              CustomButton(
+                text: 'Tạo nhiệm vụ',
                 onPressed: _submit,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryBlue,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                ),
-                child: const Text(
-                  'Thêm nhiệm vụ',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
+                icon: Icons.check,
+                useGradient: true,
               ),
             ],
           ),
@@ -204,4 +301,3 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
     );
   }
 }
-

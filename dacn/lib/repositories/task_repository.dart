@@ -49,10 +49,13 @@ class TaskRepository {
     }
   }
 
-  Future<bool> completeTask(int taskId) async {
+  Future<bool> completeTask(int taskId, String password) async {
     try {
       final response = await _apiService.put(
         ApiConstants.completeTask(taskId),
+        data: {
+          'password': password,
+        },
       );
 
       return response.statusCode == 200 && response.data['success'];

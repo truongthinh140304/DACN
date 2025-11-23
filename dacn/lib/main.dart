@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'core/constants/app_colors.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'core/themes/app_theme.dart';
 import 'core/services/api_service.dart';
 import 'viewmodels/auth_viewmodel.dart';
 import 'viewmodels/child_viewmodel.dart';
@@ -12,8 +13,11 @@ import 'views/auth/login_screen.dart';
 import 'views/parent/parent_home_screen.dart';
 import 'core/services/storage_service.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  
+  // Initialize date formatting for Vietnamese locale
+  await initializeDateFormatting('vi', null);
   
   // Initialize API service
   ApiService().init();
@@ -38,32 +42,7 @@ class MyApp extends StatelessWidget {
       child: MaterialApp(
         title: 'KidTime',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: AppColors.primaryBlue,
-            brightness: Brightness.light,
-          ),
-          useMaterial3: true,
-          scaffoldBackgroundColor: AppColors.backgroundLight,
-          appBarTheme: const AppBarTheme(
-            backgroundColor: AppColors.primaryBlue,
-            foregroundColor: Colors.white,
-            elevation: 0,
-          ),
-          cardTheme: CardTheme(
-            elevation: 2,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-          inputDecorationTheme: InputDecorationTheme(
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            filled: true,
-            fillColor: AppColors.backgroundWhite,
-          ),
-        ),
+        theme: AppTheme.lightTheme,
         home: const AuthWrapper(),
       ),
     );
@@ -95,20 +74,23 @@ class _AuthWrapperState extends State<AuthWrapper> {
     if (token != null && token.isNotEmpty) {
       final userData = await _storageService.getUserData();
       if (userData != null) {
-        final authViewModel = Provider.of<AuthViewModel>(context, listen: false);
         // You could verify token here by making an API call
-        setState(() {
-          _isAuthenticated = true;
-          _isLoading = false;
-        });
+        if (mounted) {
+          setState(() {
+            _isAuthenticated = true;
+            _isLoading = false;
+          });
+        }
         return;
       }
     }
     
-    setState(() {
-      _isAuthenticated = false;
-      _isLoading = false;
-    });
+    if (mounted) {
+      setState(() {
+        _isAuthenticated = false;
+        _isLoading = false;
+      });
+    }
   }
 
   @override

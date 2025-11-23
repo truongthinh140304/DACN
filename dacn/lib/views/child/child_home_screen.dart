@@ -7,7 +7,12 @@ import '../../viewmodels/emotion_viewmodel.dart';
 import '../../viewmodels/points_viewmodel.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/services/storage_service.dart';
-import 'package:intl/intl.dart';
+import '../../widgets/custom_card.dart';
+import '../../widgets/task_tile.dart';
+import '../../widgets/schedule_tile.dart';
+import 'emotion_picker_screen.dart';
+import 'tasks_for_kids_screen.dart';
+import 'reward_store_screen.dart';
 
 class ChildHomeScreen extends StatefulWidget {
   const ChildHomeScreen({super.key});
@@ -58,540 +63,412 @@ class _ChildHomeScreenState extends State<ChildHomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.backgroundLight,
-      appBar: AppBar(
-        title: Consumer<ChildViewModel>(
-          builder: (context, childViewModel, _) {
-            return Text(
-              childViewModel.selectedChild?.name ?? 'KidTime',
-            );
-          },
-        ),
-        backgroundColor: AppColors.primaryBlue,
-        foregroundColor: Colors.white,
-      ),
       body: IndexedStack(
         index: _selectedIndex,
         children: [
           _buildDashboard(),
-          _buildTasksView(),
-          _buildRewardStore(),
+          const TasksForKidsScreen(),
+          const RewardStoreScreen(),
         ],
       ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _selectedIndex,
-        onTap: (index) => setState(() => _selectedIndex = index),
-        selectedItemColor: AppColors.primaryBlue,
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home),
-            label: 'Trang chủ',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.task),
-            label: 'Nhiệm vụ',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.star),
-            label: 'Cửa hàng',
-          ),
-        ],
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 10,
+              offset: const Offset(0, -2),
+            ),
+          ],
+        ),
+        child: BottomNavigationBar(
+          currentIndex: _selectedIndex,
+          onTap: (index) => setState(() => _selectedIndex = index),
+          selectedItemColor: AppColors.primaryBlue,
+          unselectedItemColor: AppColors.textLight,
+          backgroundColor: AppColors.backgroundWhite,
+          type: BottomNavigationBarType.fixed,
+          selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600),
+          items: const [
+            BottomNavigationBarItem(
+              icon: Icon(Icons.home_rounded),
+              activeIcon: Icon(Icons.home),
+              label: 'Trang chủ',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.task_outlined),
+              activeIcon: Icon(Icons.task),
+              label: 'Nhiệm vụ',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.star_outline),
+              activeIcon: Icon(Icons.star),
+              label: 'Cửa hàng',
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildDashboard() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Points card
-          Consumer<PointsViewModel>(
-            builder: (context, pointsViewModel, _) {
-              return Card(
-                color: AppColors.accentOrange,
-                child: Padding(
-                  padding: const EdgeInsets.all(20.0),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.star, color: Colors.white, size: 40),
-                      const SizedBox(width: 16),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Điểm thưởng',
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 14,
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Consumer<ChildViewModel>(
+            builder: (context, childViewModel, _) {
+              final child = childViewModel.selectedChild;
+              if (child == null) {
+                return const SizedBox.shrink();
+              }
+
+              return Container(
+                padding: const EdgeInsets.all(20),
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [AppColors.primaryBlue, AppColors.primaryBlueLight],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.only(
+                    bottomLeft: Radius.circular(30),
+                    bottomRight: Radius.circular(30),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 60,
+                          height: 60,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.3),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Center(
+                            child: Text(
+                              child.name[0].toUpperCase(),
+                              style: const TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.textWhite,
+                              ),
                             ),
                           ),
-                          Text(
-                            '${pointsViewModel.totalPoints} điểm',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 32,
-                              fontWeight: FontWeight.bold,
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Xin chào! 👋',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: AppColors.textWhite,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                child.name,
+                                style: const TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.textWhite,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Points card - Cute style
+                Consumer<PointsViewModel>(
+                  builder: (context, pointsViewModel, _) {
+                    return CustomCard(
+                      padding: const EdgeInsets.all(24),
+                      useGradient: true,
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 80,
+                            height: 80,
+                            decoration: BoxDecoration(
+                              gradient: AppColors.secondaryGradient,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.secondaryOrange.withOpacity(0.3),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.star,
+                              color: AppColors.textWhite,
+                              size: 40,
+                            ),
+                          ),
+                          const SizedBox(width: 20),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Điểm thưởng',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  '${pointsViewModel.totalPoints}',
+                                  style: const TextStyle(
+                                    fontSize: 36,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.accentYellow,
+                                  ),
+                                ),
+                                const Text(
+                                  'điểm',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
-              );
-            },
-          ),
-          const SizedBox(height: 24),
-          // Today's schedule
-          Text(
-            'Lịch hôm nay',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-          ),
-          const SizedBox(height: 16),
-          Consumer<ScheduleViewModel>(
-            builder: (context, scheduleViewModel, _) {
-              final todaySchedules = scheduleViewModel.getTodaySchedules();
-              if (todaySchedules.isEmpty) {
-                return Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(32.0),
-                    child: Center(
-                      child: Text(
-                        'Không có lịch hôm nay',
-                        style: TextStyle(color: AppColors.textSecondary),
+                const SizedBox(height: 24),
+                // Today's schedule
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Lịch hôm nay 📅',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                  ),
-                );
-              }
-              return Column(
-                children: todaySchedules.map((schedule) {
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    child: ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: _getScheduleColor(schedule.type),
-                        child: Icon(
-                          _getScheduleIcon(schedule.type),
-                          color: Colors.white,
-                        ),
-                      ),
-                      title: Text(
-                        schedule.typeDisplayName,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      subtitle: Text(
-                        '${schedule.startTime.substring(0, 5)} - ${schedule.endTime.substring(0, 5)}',
-                      ),
+                    TextButton.icon(
+                      onPressed: () {},
+                      icon: const Icon(Icons.calendar_today, size: 16),
+                      label: const Text('Xem tất cả'),
                     ),
-                  );
-                }).toList(),
-              );
-            },
-          ),
-          const SizedBox(height: 24),
-          // Emotion
-          Text(
-            'Cảm xúc hôm nay',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
+                  ],
                 ),
-          ),
-          const SizedBox(height: 16),
-          Consumer<EmotionViewModel>(
-            builder: (context, emotionViewModel, _) {
-              final todayEmotion = emotionViewModel.getTodayEmotion();
-              if (todayEmotion == null) {
-                return Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.mood, size: 40, color: AppColors.textLight),
-                        const SizedBox(width: 16),
-                        Text(
-                          'Chưa ghi nhận cảm xúc',
-                          style: TextStyle(color: AppColors.textSecondary),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Row(
-                    children: [
-                      Icon(
-                        _getMoodIcon(todayEmotion.mood),
-                        size: 40,
-                        color: _getMoodColor(todayEmotion.mood),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
+                const SizedBox(height: 16),
+                Consumer<ScheduleViewModel>(
+                  builder: (context, scheduleViewModel, _) {
+                    final todaySchedules = scheduleViewModel.getTodaySchedules();
+                    if (todaySchedules.isEmpty) {
+                      return CustomCard(
+                        padding: const EdgeInsets.all(32),
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            Icon(
+                              Icons.calendar_today_outlined,
+                              size: 64,
+                              color: AppColors.textLight,
+                            ),
+                            const SizedBox(height: 16),
                             Text(
-                              todayEmotion.moodDisplayName,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
+                              'Không có lịch hôm nay',
+                              style: TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 16,
                               ),
                             ),
-                            if (todayEmotion.note != null)
-                              Text(
-                                todayEmotion.note!,
-                                style: TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontSize: 14,
-                                ),
-                              ),
                           ],
                         ),
+                      );
+                    }
+                    return Column(
+                      children: todaySchedules.take(3).map((schedule) {
+                        return ScheduleTile(schedule: schedule);
+                      }).toList(),
+                    );
+                  },
+                ),
+                const SizedBox(height: 24),
+                // Today's tasks
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Nhiệm vụ hôm nay ✨',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
                       ),
-                    ],
+                    ),
+                    TextButton.icon(
+                      onPressed: () => setState(() => _selectedIndex = 1),
+                      icon: const Icon(Icons.arrow_forward, size: 16),
+                      label: const Text('Xem tất cả'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Consumer<TaskViewModel>(
+                  builder: (context, taskViewModel, _) {
+                    final pendingTasks = taskViewModel.pendingTasks;
+                    if (pendingTasks.isEmpty) {
+                      return CustomCard(
+                        padding: const EdgeInsets.all(32),
+                        child: Column(
+                          children: [
+                            Icon(
+                              Icons.task_alt_outlined,
+                              size: 64,
+                              color: AppColors.textLight,
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              'Không có nhiệm vụ nào',
+                              style: TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 16,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+                    return Column(
+                      children: pendingTasks.take(3).map((task) {
+                        return TaskTile(
+                          task: task,
+                          isChildView: true,
+                          onComplete: () async {
+                            final success = await taskViewModel.completeTask(task.id);
+                            if (success && mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Hoàn thành! +${task.reward} điểm ⭐'),
+                                  backgroundColor: AppColors.success,
+                                  behavior: SnackBarBehavior.floating,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                              );
+                              await _loadChildData(_selectedChildId!);
+                            }
+                          },
+                        );
+                      }).toList(),
+                    );
+                  },
+                ),
+                const SizedBox(height: 24),
+                // Emotion card
+                Text(
+                  'Cảm xúc hôm nay 😊',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTasksView() {
-    return Consumer<TaskViewModel>(
-      builder: (context, taskViewModel, _) {
-        if (taskViewModel.isLoading) {
-          return const Center(child: CircularProgressIndicator());
-        }
-
-        final pendingTasks = taskViewModel.pendingTasks;
-        final completedTasks = taskViewModel.completedTasks;
-
-        return DefaultTabController(
-          length: 2,
-          child: Column(
-            children: [
-              TabBar(
-                labelColor: AppColors.primaryBlue,
-                tabs: const [
-                  Tab(text: 'Chờ thực hiện'),
-                  Tab(text: 'Đã hoàn thành'),
-                ],
-              ),
-              Expanded(
-                child: TabBarView(
-                  children: [
-                    // Pending tasks
-                    pendingTasks.isEmpty
-                        ? Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.task_alt,
-                                  size: 64,
-                                  color: AppColors.textLight,
-                                ),
-                                const SizedBox(height: 16),
-                                Text(
-                                  'Không có nhiệm vụ nào',
-                                  style: TextStyle(
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        : ListView.builder(
-                            padding: const EdgeInsets.all(16),
-                            itemCount: pendingTasks.length,
-                            itemBuilder: (context, index) {
-                              final task = pendingTasks[index];
-                              return Card(
-                                margin: const EdgeInsets.only(bottom: 12),
-                                child: ListTile(
-                                  leading: CircleAvatar(
-                                    backgroundColor: AppColors.warning,
-                                    child: const Icon(
-                                      Icons.pending,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                  title: Text(
-                                    task.title,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  subtitle: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      if (task.description != null)
-                                        Text(task.description!),
-                                      const SizedBox(height: 4),
-                                      Row(
-                                        children: [
-                                          Icon(
-                                            Icons.star,
-                                            size: 16,
-                                            color: AppColors.accentOrange,
-                                          ),
-                                          const SizedBox(width: 4),
-                                          Text('${task.reward} điểm'),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                  trailing: ElevatedButton(
-                                    onPressed: () async {
-                                      final success = await taskViewModel
-                                          .completeTask(task.id);
-                                      if (success && mounted) {
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                          const SnackBar(
-                                            content: Text('Hoàn thành nhiệm vụ!'),
-                                            backgroundColor: AppColors.success,
-                                          ),
-                                        );
-                                        await _loadChildData(_selectedChildId!);
-                                      }
-                                    },
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: AppColors.success,
-                                      foregroundColor: Colors.white,
-                                    ),
-                                    child: const Text('Hoàn thành'),
-                                  ),
-                                ),
-                              );
-                            },
+                const SizedBox(height: 16),
+                Consumer<EmotionViewModel>(
+                  builder: (context, emotionViewModel, _) {
+                    final todayEmotion = emotionViewModel.getTodayEmotion();
+                    return CustomCard(
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const EmotionPickerScreen(),
                           ),
-                    // Completed tasks
-                    completedTasks.isEmpty
-                        ? Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.check_circle_outline,
-                                  size: 64,
-                                  color: AppColors.textLight,
-                                ),
-                                const SizedBox(height: 16),
-                                Text(
-                                  'Chưa hoàn thành nhiệm vụ nào',
-                                  style: TextStyle(
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        : ListView.builder(
-                            padding: const EdgeInsets.all(16),
-                            itemCount: completedTasks.length,
-                            itemBuilder: (context, index) {
-                              final task = completedTasks[index];
-                              return Card(
-                                margin: const EdgeInsets.only(bottom: 12),
-                                child: ListTile(
-                                  leading: CircleAvatar(
-                                    backgroundColor: AppColors.success,
-                                    child: const Icon(
-                                      Icons.check,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                  title: Text(
-                                    task.title,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  subtitle: task.description != null
-                                      ? Text(task.description!)
-                                      : null,
-                                  trailing: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.star,
-                                        color: AppColors.accentOrange,
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text('+${task.reward}'),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildRewardStore() {
-    return Consumer<PointsViewModel>(
-      builder: (context, pointsViewModel, _) {
-        final rewards = [
-          {'name': 'Xem TV 30 phút', 'points': 50, 'icon': Icons.tv},
-          {'name': 'Chơi game 1 giờ', 'points': 100, 'icon': Icons.sports_esports},
-          {'name': 'Đi công viên', 'points': 150, 'icon': Icons.park},
-          {'name': 'Mua đồ chơi nhỏ', 'points': 200, 'icon': Icons.toys},
-          {'name': 'Đi xem phim', 'points': 300, 'icon': Icons.movie},
-        ];
-
-        return Column(
-          children: [
-            Card(
-              margin: const EdgeInsets.all(16),
-              color: AppColors.primaryBlue,
-              child: Padding(
-                padding: const EdgeInsets.all(20.0),
-                child: Row(
-                  children: [
-                    const Icon(Icons.star, color: Colors.white, size: 40),
-                    const SizedBox(width: 16),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Điểm hiện có',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 14,
-                          ),
-                        ),
-                        Text(
-                          '${pointsViewModel.totalPoints} điểm',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 32,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.all(16),
-                itemCount: rewards.length,
-                itemBuilder: (context, index) {
-                  final reward = rewards[index];
-                  final canAfford = pointsViewModel.totalPoints >=
-                      reward['points'] as int;
-
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    child: ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: AppColors.primaryBlue,
-                        child: Icon(
-                          reward['icon'] as IconData,
-                          color: Colors.white,
-                        ),
-                      ),
-                      title: Text(
-                        reward['name'] as String,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      subtitle: Row(
+                        );
+                      },
+                      padding: const EdgeInsets.all(20),
+                      child: Row(
                         children: [
-                          Icon(
-                            Icons.star,
-                            size: 16,
-                            color: AppColors.accentOrange,
+                          Container(
+                            width: 64,
+                            height: 64,
+                            decoration: BoxDecoration(
+                              color: todayEmotion != null
+                                  ? _getMoodColor(todayEmotion.mood).withOpacity(0.1)
+                                  : AppColors.primaryBlue.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Icon(
+                              todayEmotion != null
+                                  ? _getMoodIcon(todayEmotion.mood)
+                                  : Icons.mood_outlined,
+                              size: 32,
+                              color: todayEmotion != null
+                                  ? _getMoodColor(todayEmotion.mood)
+                                  : AppColors.primaryBlue,
+                            ),
                           ),
-                          const SizedBox(width: 4),
-                          Text('${reward['points']} điểm'),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  todayEmotion != null
+                                      ? todayEmotion.moodDisplayName
+                                      : 'Chưa ghi nhận cảm xúc',
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                if (todayEmotion?.note != null) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    todayEmotion!.note!,
+                                    style: TextStyle(
+                                      color: AppColors.textSecondary,
+                                      fontSize: 14,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            Icons.arrow_forward_ios,
+                            size: 16,
+                            color: AppColors.textLight,
+                          ),
                         ],
                       ),
-                      trailing: ElevatedButton(
-                        onPressed: canAfford
-                            ? () async {
-                                final success = await pointsViewModel.addPoints(
-                                  childId: _selectedChildId!,
-                                  points: -(reward['points'] as int),
-                                  note: 'Đổi thưởng: ${reward['name']}',
-                                );
-                                if (success && mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                          'Đã đổi thưởng: ${reward['name']}'),
-                                      backgroundColor: AppColors.success,
-                                    ),
-                                  );
-                                }
-                              }
-                            : null,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: canAfford
-                              ? AppColors.success
-                              : AppColors.textLight,
-                          foregroundColor: Colors.white,
-                        ),
-                        child: const Text('Đổi'),
-                      ),
-                    ),
-                  );
-                },
-              ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 24),
+              ],
             ),
-          ],
-        );
-      },
+          ),
+        ),
+      ],
     );
-  }
-
-  IconData _getScheduleIcon(String type) {
-    switch (type) {
-      case 'study':
-        return Icons.school;
-      case 'play':
-        return Icons.sports_esports;
-      case 'sleep':
-        return Icons.bedtime;
-      case 'meal':
-        return Icons.restaurant;
-      default:
-        return Icons.event;
-    }
-  }
-
-  Color _getScheduleColor(String type) {
-    switch (type) {
-      case 'study':
-        return AppColors.primaryBlue;
-      case 'play':
-        return AppColors.accentGreen;
-      case 'sleep':
-        return AppColors.accentPurple;
-      case 'meal':
-        return AppColors.accentOrange;
-      default:
-        return AppColors.textSecondary;
-    }
   }
 
   IconData _getMoodIcon(String mood) {
@@ -636,4 +513,3 @@ class _ChildHomeScreenState extends State<ChildHomeScreen> {
     }
   }
 }
-

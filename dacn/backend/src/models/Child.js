@@ -26,10 +26,18 @@ const Child = sequelize.define('Child', {
       min: 0,
       max: 18
     }
+  },
+  avatar_url: {
+    type: DataTypes.STRING(500),
+    allowNull: true,
+    defaultValue: null
   }
 }, {
   tableName: 'children',
-  timestamps: true
+  timestamps: true,
+  underscored: true,
+  createdAt: 'created_at',
+  updatedAt: 'updated_at'
 });
 
 module.exports = Child;

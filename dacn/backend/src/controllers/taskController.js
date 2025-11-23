@@ -71,7 +71,7 @@ const getTasksByChild = async (req, res) => {
 
     const tasks = await Task.findAll({
       where: { child_id: childId },
-      order: [['createdAt', 'DESC']]
+      order: [['created_at', 'DESC']]
     });
 
     res.json({
@@ -90,6 +90,15 @@ const getTasksByChild = async (req, res) => {
 const completeTask = async (req, res) => {
   try {
     const taskId = req.params.taskId;
+    const { password } = req.body;
+
+    // Require password for completing task
+    if (!password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password is required to complete task'
+      });
+    }
 
     const task = await Task.findByPk(taskId, {
       include: [{ model: Child, as: 'child' }]
@@ -107,6 +116,15 @@ const completeTask = async (req, res) => {
       return res.status(403).json({
         success: false,
         message: 'Access denied'
+      });
+    }
+
+    // Verify password
+    const isPasswordValid = await req.user.comparePassword(password);
+    if (!isPasswordValid) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid password'
       });
     }
 

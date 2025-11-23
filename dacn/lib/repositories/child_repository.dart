@@ -57,5 +57,40 @@ class ChildRepository {
       return null;
     }
   }
+
+  Future<bool> updateChildAvatar(int id, String? avatarUrl) async {
+    try {
+      final response = await _apiService.put(
+        ApiConstants.updateChildAvatar(id),
+        data: {
+          'avatar_url': avatarUrl,
+        },
+      );
+
+      if (response.statusCode == 200 && response.data['success']) {
+        return true;
+      }
+      return false;
+    } catch (e) {
+      print('Error updating child avatar: $e');
+      return false;
+    }
+  }
+
+  Future<bool> deleteChild(int id) async {
+    try {
+      final response = await _apiService.delete(
+        ApiConstants.deleteChild(id),
+      );
+
+      if (response.statusCode == 200 && response.data['success']) {
+        return true;
+      }
+      return false;
+    } catch (e) {
+      print('Error deleting child: $e');
+      return false;
+    }
+  }
 }
 

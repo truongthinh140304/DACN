@@ -22,9 +22,11 @@ class Emotion {
       mood: json['mood'] as String,
       date: json['date'] as String,
       note: json['note'] as String?,
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'])
-          : null,
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at'])
+          : (json['createdAt'] != null
+              ? DateTime.parse(json['createdAt'])
+              : null),
     );
   }
 

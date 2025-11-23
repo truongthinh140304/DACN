@@ -3,7 +3,7 @@ const { Parent } = require('../models');
 const getParent = async (req, res) => {
   try {
     const parent = await Parent.findByPk(req.params.id, {
-      attributes: ['id', 'name', 'email', 'createdAt']
+      attributes: ['id', 'name', 'email', 'created_at']
     });
 
     if (!parent) {

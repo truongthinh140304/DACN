@@ -48,9 +48,18 @@ dependencies:
   # UI & Navigation
   flutter_svg: ^2.0.9
   intl: ^0.18.1
+  google_fonts: ^6.1.0
+  
+  # Charts & Animations
+  fl_chart: ^0.66.0
+  confetti: ^0.7.0
+  animations: ^2.0.11
   
   # Utils
   uuid: ^4.2.1
+  
+  # Image Picker
+  image_picker: ^1.0.7
 
 dev_dependencies:
   flutter_test:

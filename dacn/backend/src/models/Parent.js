@@ -27,6 +27,9 @@ const Parent = sequelize.define('Parent', {
 }, {
   tableName: 'parents',
   timestamps: true,
+  underscored: true,
+  createdAt: 'created_at',
+  updatedAt: 'updated_at',
   hooks: {
     beforeCreate: async (parent) => {
       if (parent.password) {

@@ -78,6 +78,62 @@ class ChildViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<bool> updateChildAvatar(int id, String? avatarUrl, int parentId) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final success = await _childRepository.updateChildAvatar(id, avatarUrl);
+      if (success) {
+        // Reload children to get updated data
+        await loadChildren(parentId);
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      } else {
+        _errorMessage = 'Failed to update avatar';
+        _isLoading = false;
+        notifyListeners();
+        return false;
+      }
+    } catch (e) {
+      _errorMessage = 'Error updating avatar: ${e.toString()}';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> deleteChild(int id) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final success = await _childRepository.deleteChild(id);
+      if (success) {
+        _children.removeWhere((child) => child.id == id);
+        if (_selectedChild?.id == id) {
+          _selectedChild = null;
+        }
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      } else {
+        _errorMessage = 'Failed to delete child';
+        _isLoading = false;
+        notifyListeners();
+        return false;
+      }
+    } catch (e) {
+      _errorMessage = 'Error deleting child: ${e.toString()}';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
   void clearError() {
     _errorMessage = null;
     notifyListeners();

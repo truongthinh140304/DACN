@@ -16,9 +16,11 @@ class Parent {
       id: json['id'] as int,
       name: json['name'] as String,
       email: json['email'] as String,
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'])
-          : null,
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at'])
+          : (json['createdAt'] != null
+              ? DateTime.parse(json['createdAt'])
+              : null),
     );
   }
 

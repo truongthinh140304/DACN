@@ -70,7 +70,7 @@ const getEmotionsByChild = async (req, res) => {
 
     const emotions = await Emotion.findAll({
       where: { child_id: childId },
-      order: [['date', 'DESC'], ['createdAt', 'DESC']]
+      order: [['date', 'DESC'], ['created_at', 'DESC']]
     });
 
     res.json({

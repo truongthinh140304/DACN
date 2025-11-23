@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:fl_chart/fl_chart.dart';
 import '../../viewmodels/child_viewmodel.dart';
 import '../../viewmodels/task_viewmodel.dart';
 import '../../viewmodels/emotion_viewmodel.dart';
@@ -7,7 +8,7 @@ import '../../viewmodels/points_viewmodel.dart';
 import '../../viewmodels/schedule_viewmodel.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/services/storage_service.dart';
-import 'package:intl/intl.dart';
+import '../../widgets/custom_card.dart';
 
 class ReportsScreen extends StatefulWidget {
   const ReportsScreen({super.key});
@@ -57,7 +58,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     return Scaffold(
       backgroundColor: AppColors.backgroundLight,
       appBar: AppBar(
-        title: const Text('Báo cáo'),
+        title: const Text('Báo cáo & Thống kê'),
         backgroundColor: AppColors.primaryBlue,
         foregroundColor: Colors.white,
       ),
@@ -79,385 +80,459 @@ class _ReportsScreenState extends State<ReportsScreen> {
             );
           }
 
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Child selector
-                DropdownButtonFormField<int>(
-                  value: _selectedChildId,
-                  decoration: const InputDecoration(
-                    labelText: 'Chọn trẻ',
-                    border: OutlineInputBorder(),
-                    filled: true,
-                    fillColor: AppColors.backgroundWhite,
+          return Consumer4<TaskViewModel, EmotionViewModel, PointsViewModel, ScheduleViewModel>(
+            builder: (context, taskViewModel, emotionViewModel, pointsViewModel, scheduleViewModel, _) {
+              return RefreshIndicator(
+                onRefresh: () async {
+                  if (_selectedChildId != null) {
+                    await _loadChildData(_selectedChildId!);
+                  }
+                },
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Child selector
+                      CustomCard(
+                        padding: const EdgeInsets.all(16),
+                        child: DropdownButtonFormField<int>(
+                          value: _selectedChildId,
+                          decoration: const InputDecoration(
+                            labelText: 'Chọn trẻ',
+                            prefixIcon: Icon(Icons.child_care),
+                          ),
+                          items: childViewModel.children.map((child) {
+                            return DropdownMenuItem(
+                              value: child.id,
+                              child: Text(child.name),
+                            );
+                          }).toList(),
+                          onChanged: (value) async {
+                            setState(() => _selectedChildId = value);
+                            if (value != null) {
+                              await _loadChildData(value);
+                            }
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      // Statistics Cards
+                      Text(
+                        'Thống kê tổng quan',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildStatCard(
+                              'Nhiệm vụ hoàn thành',
+                              '${taskViewModel.completedTasks.length}',
+                              Icons.task_alt,
+                              AppColors.accentGreen,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _buildStatCard(
+                              'Tổng điểm',
+                              '${pointsViewModel.totalPoints}',
+                              Icons.star,
+                              AppColors.accentYellow,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildStatCard(
+                              'Lịch trình hôm nay',
+                              '${scheduleViewModel.getTodaySchedules().length}',
+                              Icons.schedule,
+                              AppColors.primaryBlue,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _buildStatCard(
+                              'Cảm xúc đã ghi',
+                              '${emotionViewModel.emotions.length}',
+                              Icons.mood,
+                              AppColors.accentPink,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      // Task Completion Chart
+                      if (taskViewModel.tasks.isNotEmpty) ...[
+                        Text(
+                          'Biểu đồ nhiệm vụ',
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTaskChart(taskViewModel),
+                        const SizedBox(height: 24),
+                      ],
+                      // Emotion Chart
+                      if (emotionViewModel.emotions.isNotEmpty) ...[
+                        Text(
+                          'Biểu đồ cảm xúc',
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        _buildEmotionChart(emotionViewModel),
+                        const SizedBox(height: 24),
+                      ],
+                      // Schedule Pie Chart
+                      if (scheduleViewModel.schedules.isNotEmpty) ...[
+                        Text(
+                          'Phân bổ thời gian',
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        _buildSchedulePieChart(scheduleViewModel),
+                      ],
+                    ],
                   ),
-                  items: childViewModel.children.map((child) {
-                    return DropdownMenuItem(
-                      value: child.id,
-                      child: Text(child.name),
-                    );
-                  }).toList(),
-                  onChanged: (value) {
-                    if (value != null) {
-                      setState(() => _selectedChildId = value);
-                      _loadChildData(value);
-                    }
-                  },
                 ),
-                const SizedBox(height: 24),
-                if (_selectedChildId != null) ...[
-                  _buildPointsCard(),
-                  const SizedBox(height: 16),
-                  _buildTasksCard(),
-                  const SizedBox(height: 16),
-                  _buildEmotionsCard(),
-                  const SizedBox(height: 16),
-                  _buildSchedulesCard(),
-                ],
-              ],
-            ),
+              );
+            },
           );
         },
       ),
     );
   }
 
-  Widget _buildPointsCard() {
-    return Consumer<PointsViewModel>(
-      builder: (context, pointsViewModel, _) {
-        return Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.star, color: AppColors.accentOrange),
-                    const SizedBox(width: 8),
-                    const Text(
-                      'Điểm thưởng',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
+  Widget _buildStatCard(String title, String value, IconData icon, Color color) {
+    return CustomCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  '${pointsViewModel.totalPoints} điểm',
-                  style: const TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.accentOrange,
+                child: Icon(icon, color: color, size: 24),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 12,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTaskChart(TaskViewModel taskViewModel) {
+    final completed = taskViewModel.completedTasks.length.toDouble();
+    final pending = taskViewModel.pendingTasks.length.toDouble();
+
+    return CustomCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 200,
+            child: BarChart(
+              BarChartData(
+                alignment: BarChartAlignment.spaceAround,
+                maxY: (completed + pending) > 0 ? (completed + pending) : 10,
+                barTouchData: BarTouchData(enabled: false),
+                titlesData: FlTitlesData(
+                  show: true,
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      getTitlesWidget: (value, meta) {
+                        if (value.toInt() == 0) {
+                          return const Text('Hoàn thành');
+                        } else if (value.toInt() == 1) {
+                          return const Text('Chờ thực hiện');
+                        }
+                        return const Text('');
+                      },
+                    ),
+                  ),
+                  leftTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 40,
+                      getTitlesWidget: (value, meta) {
+                        return Text(
+                          value.toInt().toString(),
+                          style: const TextStyle(fontSize: 12),
+                        );
+                      },
+                    ),
+                  ),
+                  topTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  rightTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
                   ),
                 ),
-                const SizedBox(height: 16),
-                if (pointsViewModel.history.isNotEmpty)
-                  ...pointsViewModel.history.take(5).map((record) => Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Row(
-                          children: [
-                            Icon(
-                              record.isPositive ? Icons.add_circle : Icons.remove_circle,
-                              color: record.isPositive
-                                  ? AppColors.success
-                                  : AppColors.error,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                record.note ?? 'Không có ghi chú',
-                                style: const TextStyle(fontSize: 14),
-                              ),
-                            ),
-                            Text(
-                              '${record.isPositive ? '+' : ''}${record.points}',
-                              style: TextStyle(
-                                color: record.isPositive
-                                    ? AppColors.success
-                                    : AppColors.error,
-                                fontWeight: FontWeight.bold,
+                gridData: FlGridData(show: false),
+                borderData: FlBorderData(show: false),
+                barGroups: [
+                  BarChartGroupData(
+                    x: 0,
+                    barRods: [
+                      BarChartRodData(
+                        toY: completed,
+                        color: AppColors.accentGreen,
+                        width: 40,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(8),
+                        ),
+                      ),
+                    ],
+                  ),
+                  BarChartGroupData(
+                    x: 1,
+                    barRods: [
+                      BarChartRodData(
+                        toY: pending,
+                        color: AppColors.warning,
+                        width: 40,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(8),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmotionChart(EmotionViewModel emotionViewModel) {
+    final emotions = emotionViewModel.emotions;
+    final emotionCounts = <String, int>{};
+    
+    for (var emotion in emotions) {
+      emotionCounts[emotion.mood] = (emotionCounts[emotion.mood] ?? 0) + 1;
+    }
+
+    final colors = [
+      AppColors.moodHappy,
+      AppColors.moodSad,
+      AppColors.moodAngry,
+      AppColors.moodExcited,
+      AppColors.moodCalm,
+    ];
+
+    final moodLabels = {
+      'happy': 'Vui vẻ',
+      'sad': 'Buồn',
+      'angry': 'Tức giận',
+      'excited': 'Hào hứng',
+      'calm': 'Bình tĩnh',
+    };
+
+    final entries = emotionCounts.entries.toList();
+    final maxValue = entries.isEmpty ? 1.0 : entries.map((e) => e.value).reduce((a, b) => a > b ? a : b).toDouble();
+
+    return CustomCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 200,
+            child: entries.isEmpty
+                ? const Center(child: Text('Chưa có dữ liệu'))
+                : BarChart(
+                    BarChartData(
+                      alignment: BarChartAlignment.spaceAround,
+                      maxY: maxValue > 0 ? maxValue : 10,
+                      barTouchData: BarTouchData(enabled: false),
+                      titlesData: FlTitlesData(
+                        show: true,
+                        bottomTitles: AxisTitles(
+                          sideTitles: SideTitles(
+                            showTitles: true,
+                            getTitlesWidget: (value, meta) {
+                              if (value.toInt() < entries.length) {
+                                return Padding(
+                                  padding: const EdgeInsets.only(top: 8),
+                                  child: Text(
+                                    moodLabels[entries[value.toInt()].key] ?? entries[value.toInt()].key,
+                                    style: const TextStyle(fontSize: 10),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                );
+                              }
+                              return const Text('');
+                            },
+                          ),
+                        ),
+                        leftTitles: AxisTitles(
+                          sideTitles: SideTitles(
+                            showTitles: true,
+                            reservedSize: 40,
+                            getTitlesWidget: (value, meta) {
+                              return Text(
+                                value.toInt().toString(),
+                                style: const TextStyle(fontSize: 12),
+                              );
+                            },
+                          ),
+                        ),
+                        topTitles: const AxisTitles(
+                          sideTitles: SideTitles(showTitles: false),
+                        ),
+                        rightTitles: const AxisTitles(
+                          sideTitles: SideTitles(showTitles: false),
+                        ),
+                      ),
+                      gridData: FlGridData(show: false),
+                      borderData: FlBorderData(show: false),
+                      barGroups: List.generate(
+                        entries.length,
+                        (index) => BarChartGroupData(
+                          x: index,
+                          barRods: [
+                            BarChartRodData(
+                              toY: entries[index].value.toDouble(),
+                              color: colors[index % colors.length],
+                              width: 30,
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(8),
                               ),
                             ),
                           ],
                         ),
-                      )),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildTasksCard() {
-    return Consumer<TaskViewModel>(
-      builder: (context, taskViewModel, _) {
-        final pending = taskViewModel.pendingTasks.length;
-        final completed = taskViewModel.completedTasks.length;
-        final total = taskViewModel.tasks.length;
-
-        return Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.task, color: AppColors.primaryBlue),
-                    const SizedBox(width: 8),
-                    const Text(
-                      'Nhiệm vụ',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildStatItem('Tổng', total.toString(), AppColors.primaryBlue),
-                    ),
-                    Expanded(
-                      child: _buildStatItem('Chờ', pending.toString(), AppColors.warning),
-                    ),
-                    Expanded(
-                      child: _buildStatItem('Hoàn thành', completed.toString(), AppColors.success),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+                  ),
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 
-  Widget _buildStatItem(String label, String value, Color color) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-            color: color,
-          ),
-        ),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            color: AppColors.textSecondary,
-          ),
-        ),
-      ],
-    );
-  }
+  Widget _buildSchedulePieChart(ScheduleViewModel scheduleViewModel) {
+    final schedules = scheduleViewModel.schedules;
+    final typeCounts = <String, int>{};
+    
+    for (var schedule in schedules) {
+      typeCounts[schedule.type] = (typeCounts[schedule.type] ?? 0) + 1;
+    }
 
-  Widget _buildEmotionsCard() {
-    return Consumer<EmotionViewModel>(
-      builder: (context, emotionViewModel, _) {
-        final recentEmotions = emotionViewModel.emotions.take(7).toList();
+    final typeColors = {
+      'study': AppColors.primaryBlue,
+      'play': AppColors.secondaryOrange,
+      'sleep': AppColors.accentPurple,
+      'meal': AppColors.accentGreen,
+      'other': AppColors.textSecondary,
+    };
 
-        return Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.mood, color: AppColors.accentPink),
-                    const SizedBox(width: 8),
-                    const Text(
-                      'Cảm xúc gần đây',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
+    final typeLabels = {
+      'study': 'Học tập',
+      'play': 'Vui chơi',
+      'sleep': 'Ngủ',
+      'meal': 'Ăn uống',
+      'other': 'Khác',
+    };
+
+    final entries = typeCounts.entries.toList();
+    final total = entries.fold<int>(0, (sum, entry) => sum + entry.value);
+
+    return CustomCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 200,
+            child: entries.isEmpty
+                ? const Center(child: Text('Chưa có dữ liệu'))
+                : PieChart(
+                    PieChartData(
+                      sectionsSpace: 2,
+                      centerSpaceRadius: 40,
+                      sections: entries.map((entry) {
+                        final percentage = (entry.value / total) * 100;
+                        return PieChartSectionData(
+                          value: entry.value.toDouble(),
+                          title: '${percentage.toStringAsFixed(0)}%',
+                          color: typeColors[entry.key] ?? AppColors.textSecondary,
+                          radius: 80,
+                          titleStyle: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textWhite,
+                          ),
+                        );
+                      }).toList(),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                if (recentEmotions.isEmpty)
-                  const Text(
-                    'Chưa có dữ liệu cảm xúc',
-                    style: TextStyle(color: AppColors.textSecondary),
-                  )
-                else
-                  ...recentEmotions.map((emotion) => Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Row(
-                          children: [
-                            Icon(
-                              _getMoodIcon(emotion.mood),
-                              color: _getMoodColor(emotion.mood),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(emotion.moodDisplayName),
-                            ),
-                            Text(
-                              DateFormat('dd/MM').format(DateTime.parse(emotion.date)),
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      )),
-              ],
-            ),
+                  ),
           ),
-        );
-      },
-    );
-  }
-
-  Widget _buildSchedulesCard() {
-    return Consumer<ScheduleViewModel>(
-      builder: (context, scheduleViewModel, _) {
-        final todaySchedules = scheduleViewModel.getTodaySchedules();
-
-        return Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.schedule, color: AppColors.accentGreen),
-                    const SizedBox(width: 8),
-                    const Text(
-                      'Lịch hôm nay',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
+          const SizedBox(height: 20),
+          Wrap(
+            spacing: 16,
+            runSpacing: 8,
+            children: entries.map((entry) {
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 16,
+                    height: 16,
+                    decoration: BoxDecoration(
+                      color: typeColors[entry.key] ?? AppColors.textSecondary,
+                      shape: BoxShape.circle,
                     ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                if (todaySchedules.isEmpty)
-                  const Text(
-                    'Không có lịch hôm nay',
-                    style: TextStyle(color: AppColors.textSecondary),
-                  )
-                else
-                  ...todaySchedules.map((schedule) => Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Row(
-                          children: [
-                            Icon(
-                              _getScheduleIcon(schedule.type),
-                              color: _getScheduleColor(schedule.type),
-                              size: 20,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(schedule.typeDisplayName),
-                            ),
-                            Text(
-                              '${schedule.startTime.substring(0, 5)} - ${schedule.endTime.substring(0, 5)}',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      )),
-              ],
-            ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${typeLabels[entry.key]}: ${entry.value}',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ],
+              );
+            }).toList(),
           ),
-        );
-      },
+        ],
+      ),
     );
-  }
-
-  IconData _getMoodIcon(String mood) {
-    switch (mood) {
-      case 'happy':
-        return Icons.sentiment_very_satisfied;
-      case 'sad':
-        return Icons.sentiment_very_dissatisfied;
-      case 'angry':
-        return Icons.sentiment_very_dissatisfied;
-      case 'excited':
-        return Icons.sentiment_satisfied_alt;
-      case 'calm':
-        return Icons.sentiment_neutral;
-      case 'tired':
-        return Icons.sentiment_dissatisfied;
-      case 'anxious':
-        return Icons.sentiment_dissatisfied;
-      default:
-        return Icons.mood;
-    }
-  }
-
-  Color _getMoodColor(String mood) {
-    switch (mood) {
-      case 'happy':
-        return AppColors.moodHappy;
-      case 'sad':
-        return AppColors.moodSad;
-      case 'angry':
-        return AppColors.moodAngry;
-      case 'excited':
-        return AppColors.moodExcited;
-      case 'calm':
-        return AppColors.moodCalm;
-      case 'tired':
-        return AppColors.moodTired;
-      case 'anxious':
-        return AppColors.moodAnxious;
-      default:
-        return AppColors.textSecondary;
-    }
-  }
-
-  IconData _getScheduleIcon(String type) {
-    switch (type) {
-      case 'study':
-        return Icons.school;
-      case 'play':
-        return Icons.sports_esports;
-      case 'sleep':
-        return Icons.bedtime;
-      case 'meal':
-        return Icons.restaurant;
-      default:
-        return Icons.event;
-    }
-  }
-
-  Color _getScheduleColor(String type) {
-    switch (type) {
-      case 'study':
-        return AppColors.primaryBlue;
-      case 'play':
-        return AppColors.accentGreen;
-      case 'sleep':
-        return AppColors.accentPurple;
-      case 'meal':
-        return AppColors.accentOrange;
-      default:
-        return AppColors.textSecondary;
-    }
   }
 }
-

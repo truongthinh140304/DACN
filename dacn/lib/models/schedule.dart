@@ -25,9 +25,11 @@ class Schedule {
       startTime: json['start_time'] as String,
       endTime: json['end_time'] as String,
       date: json['date'] as String,
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'])
-          : null,
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at'])
+          : (json['createdAt'] != null
+              ? DateTime.parse(json['createdAt'])
+              : null),
     );
   }
 

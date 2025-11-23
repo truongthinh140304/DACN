@@ -27,6 +27,7 @@ const PointsHistory = sequelize.define('PointsHistory', {
 }, {
   tableName: 'points_history',
   timestamps: true,
+  underscored: true,
   createdAt: 'created_at',
   updatedAt: false
 });

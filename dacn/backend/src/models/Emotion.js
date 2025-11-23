@@ -30,7 +30,10 @@ const Emotion = sequelize.define('Emotion', {
   }
 }, {
   tableName: 'emotions',
-  timestamps: true
+  timestamps: true,
+  underscored: true,
+  createdAt: 'created_at',
+  updatedAt: 'updated_at'
 });
 
 module.exports = Emotion;

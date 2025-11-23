@@ -68,13 +68,13 @@ class TaskViewModel extends ChangeNotifier {
     }
   }
 
-  Future<bool> completeTask(int taskId) async {
+  Future<bool> completeTask(int taskId, String password) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      final success = await _taskRepository.completeTask(taskId);
+      final success = await _taskRepository.completeTask(taskId, password);
       if (success) {
         final index = _tasks.indexWhere((t) => t.id == taskId);
         if (index != -1) {
