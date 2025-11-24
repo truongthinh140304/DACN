@@ -180,6 +180,9 @@ class _TasksForKidsScreenState extends State<TasksForKidsScreen> {
                                       
                                       if (mounted) {
                                         if (success) {
+                                          // Đợi một chút để backend xử lý xong
+                                          await Future.delayed(const Duration(milliseconds: 500));
+                                          
                                           // Reload points
                                           final pointsViewModel = Provider.of<PointsViewModel>(
                                             context,
@@ -225,6 +228,9 @@ class _TasksForKidsScreenState extends State<TasksForKidsScreen> {
                                             // Retry with new password
                                             final retrySuccess = await taskViewModel.completeTask(task.id, retryPassword);
                                             if (retrySuccess && mounted) {
+                                              // Đợi một chút để backend xử lý xong
+                                              await Future.delayed(const Duration(milliseconds: 500));
+                                              
                                               final pointsViewModel = Provider.of<PointsViewModel>(
                                                 context,
                                                 listen: false,

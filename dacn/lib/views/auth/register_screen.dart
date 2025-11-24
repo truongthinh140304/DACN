@@ -58,6 +58,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.backgroundLight,
+      resizeToAvoidBottomInset: true,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -67,15 +68,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
       ),
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24.0),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24.0),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                   Icon(
                     Icons.person_add,
                     size: 60,
@@ -94,6 +94,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   // Name field
                   TextFormField(
                     controller: _nameController,
+                    keyboardType: TextInputType.text,
+                    textCapitalization: TextCapitalization.words,
                     decoration: InputDecoration(
                       labelText: 'Họ và tên',
                       prefixIcon: const Icon(Icons.person),
@@ -138,6 +140,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   // Password field
                   TextFormField(
                     controller: _passwordController,
+                    keyboardType: TextInputType.visiblePassword,
                     obscureText: _obscurePassword,
                     decoration: InputDecoration(
                       labelText: 'Mật khẩu',
@@ -174,6 +177,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   // Confirm password field
                   TextFormField(
                     controller: _confirmPasswordController,
+                    keyboardType: TextInputType.visiblePassword,
                     obscureText: _obscureConfirmPassword,
                     decoration: InputDecoration(
                       labelText: 'Xác nhận mật khẩu',
@@ -264,7 +268,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
           ),
         ),
-      ),
     );
   }
 }

@@ -73,7 +73,7 @@ const login = async (req, res) => {
     if (!parent) {
       return res.status(401).json({
         success: false,
-        message: 'Invalid email or password'
+        message: 'Invalid email'
       });
     }
 
@@ -82,7 +82,7 @@ const login = async (req, res) => {
     if (!isPasswordValid) {
       return res.status(401).json({
         success: false,
-        message: 'Invalid email or password'
+        message: 'Invalid password'
       });
     }
 
@@ -111,5 +111,32 @@ const login = async (req, res) => {
   }
 };
 
-module.exports = { register, login };
+// Get current user info (verify token)
+// This endpoint requires authMiddleware
+const getMe = async (req, res) => {
+  try {
+    // req.user is set by authMiddleware
+    const parent = req.user;
+
+    res.json({
+      success: true,
+      message: 'Token is valid',
+      data: {
+        parent: {
+          id: parent.id,
+          name: parent.name,
+          email: parent.email
+        }
+      }
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Failed to get user info',
+      error: process.env.NODE_ENV === 'development' ? error.message : 'Internal server error'
+    });
+  }
+};
+
+module.exports = { register, login, getMe };
 

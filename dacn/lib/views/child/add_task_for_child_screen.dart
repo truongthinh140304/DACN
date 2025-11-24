@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../viewmodels/child_viewmodel.dart';
 import '../../viewmodels/task_viewmodel.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/child_color_helper.dart';
 import '../../widgets/custom_card.dart';
 import '../../widgets/custom_button.dart';
 
@@ -35,6 +36,10 @@ class _AddTaskForChildScreenState extends State<AddTaskForChildScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     final taskViewModel = Provider.of<TaskViewModel>(context, listen: false);
+    // Tự động dùng màu của trẻ
+    final childColor = ChildColorHelper.getColorForChild(widget.childId);
+    final colorHex = '#${childColor.value.toRadixString(16).substring(2).toUpperCase()}';
+    
     final success = await taskViewModel.createTask(
       childId: widget.childId,
       title: _titleController.text.trim(),
@@ -42,6 +47,7 @@ class _AddTaskForChildScreenState extends State<AddTaskForChildScreen> {
           ? null
           : _descriptionController.text.trim(),
       reward: _reward.toInt(),
+      colorHex: colorHex,
     );
 
     if (success && mounted) {
@@ -139,6 +145,8 @@ class _AddTaskForChildScreenState extends State<AddTaskForChildScreen> {
               // Title
               TextFormField(
                 controller: _titleController,
+                keyboardType: TextInputType.text,
+                textCapitalization: TextCapitalization.sentences,
                 decoration: const InputDecoration(
                   labelText: 'Tiêu đề nhiệm vụ',
                   prefixIcon: Icon(Icons.title),
@@ -155,6 +163,8 @@ class _AddTaskForChildScreenState extends State<AddTaskForChildScreen> {
               // Description
               TextFormField(
                 controller: _descriptionController,
+                keyboardType: TextInputType.multiline,
+                textCapitalization: TextCapitalization.sentences,
                 maxLines: 4,
                 decoration: const InputDecoration(
                   labelText: 'Mô tả (tùy chọn)',

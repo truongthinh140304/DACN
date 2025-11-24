@@ -66,8 +66,9 @@ const startServer = async () => {
     await sequelize.sync({ alter: false });
     console.log('✅ Database synced successfully.');
 
-    app.listen(PORT, () => {
+    app.listen(PORT, '0.0.0.0', () => {
       console.log(`🚀 Server is running on http://localhost:${PORT}`);
+      console.log(`🌐 Server is accessible from network at http://<your-ip>:${PORT}`);
       console.log(`📚 API Documentation:`);
       console.log(`   - Health: GET /api/health`);
       console.log(`   - Auth: POST /api/auth/register, POST /api/auth/login`);

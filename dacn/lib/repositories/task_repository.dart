@@ -27,20 +27,33 @@ class TaskRepository {
     required String title,
     String? description,
     int reward = 0,
+    String? colorHex,
   }) async {
     try {
+      final data = {
+        'child_id': childId,
+        'title': title,
+        'description': description,
+        'reward': reward,
+      };
+      
+      // Thêm color_hex nếu có
+      if (colorHex != null && colorHex.isNotEmpty) {
+        data['color_hex'] = colorHex;
+      }
+      
       final response = await _apiService.post(
         ApiConstants.createTask,
-        data: {
-          'child_id': childId,
-          'title': title,
-          'description': description,
-          'reward': reward,
-        },
+        data: data,
       );
 
       if (response.statusCode == 201 && response.data['success']) {
-        return Task.fromJson(response.data['data']);
+        final taskData = response.data['data'] as Map<String, dynamic>;
+        // Nếu backend không trả về color_hex, thêm vào từ request
+        if (colorHex != null && !taskData.containsKey('color_hex')) {
+          taskData['color_hex'] = colorHex;
+        }
+        return Task.fromJson(taskData);
       }
       return null;
     } catch (e) {

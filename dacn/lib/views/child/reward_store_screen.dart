@@ -228,7 +228,7 @@ class _RewardStoreScreenState extends State<RewardStoreScreen> {
                         crossAxisCount: 2,
                         crossAxisSpacing: 16,
                         mainAxisSpacing: 16,
-                        childAspectRatio: 0.85,
+                        childAspectRatio: 0.75,
                       ),
                       itemCount: _rewards.length,
                       itemBuilder: (context, index) {
@@ -237,30 +237,33 @@ class _RewardStoreScreenState extends State<RewardStoreScreen> {
                         final canAfford = pointsViewModel.totalPoints >= rewardPoints;
 
                         return CustomCard(
-                          padding: const EdgeInsets.all(20),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
                                 reward['emoji'] as String,
-                                style: const TextStyle(fontSize: 48),
+                                style: const TextStyle(fontSize: 40),
                               ),
-                              const SizedBox(height: 12),
-                              Text(
-                                reward['name'] as String,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
+                              const SizedBox(height: 8),
+                              Flexible(
+                                child: Text(
+                                  reward['name'] as String,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 8),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 6,
+                                  horizontal: 10,
+                                  vertical: 5,
                                 ),
                                 decoration: BoxDecoration(
                                   color: AppColors.accentYellow.withOpacity(0.2),
@@ -271,14 +274,14 @@ class _RewardStoreScreenState extends State<RewardStoreScreen> {
                                   children: [
                                     const Icon(
                                       Icons.star,
-                                      size: 16,
+                                      size: 14,
                                       color: AppColors.accentYellow,
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
                                       '$rewardPoints',
                                       style: const TextStyle(
-                                        fontSize: 14,
+                                        fontSize: 13,
                                         fontWeight: FontWeight.w600,
                                         color: AppColors.accentYellow,
                                       ),
@@ -286,13 +289,13 @@ class _RewardStoreScreenState extends State<RewardStoreScreen> {
                                   ],
                                 ),
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 8),
                               CustomButton(
                                 text: canAfford ? 'Đổi ngay' : 'Không đủ điểm',
                                 onPressed: canAfford
                                     ? () => _redeemReward(reward)
                                     : null,
-                                height: 40,
+                                height: 36,
                                 backgroundColor: canAfford
                                     ? AppColors.accentGreen
                                     : AppColors.textLight,

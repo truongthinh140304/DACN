@@ -10,9 +10,12 @@ class ApiService {
   late Dio _dio;
   String? _token;
 
-  void init() {
+  Future<void> init() async {
+    // Get base URL (check for custom URL first)
+    final baseUrl = await ApiConstants.getBaseUrl();
+    
     _dio = Dio(BaseOptions(
-      baseUrl: ApiConstants.baseUrl,
+      baseUrl: baseUrl,
       connectTimeout: const Duration(seconds: 30),
       receiveTimeout: const Duration(seconds: 30),
       headers: {
@@ -81,6 +84,11 @@ class ApiService {
   }
 
   String? getToken() => _token;
+  
+  // Method to update base URL (useful when user changes IP)
+  Future<void> updateBaseUrl(String newBaseUrl) async {
+    _dio.options.baseUrl = newBaseUrl;
+  }
 
   // Generic GET request
   Future<Response> get(String path, {Map<String, dynamic>? queryParameters}) async {

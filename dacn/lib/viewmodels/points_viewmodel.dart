@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../repositories/points_repository.dart';
 import '../models/points_history.dart';
+import '../core/utils/error_handler.dart';
 
 class PointsViewModel extends ChangeNotifier {
   final PointsRepository _pointsRepository = PointsRepository();
@@ -29,7 +30,7 @@ class PointsViewModel extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     } catch (e) {
-      _errorMessage = 'Error loading points: ${e.toString()}';
+      _errorMessage = ErrorHandler.getErrorMessage(e);
       _isLoading = false;
       notifyListeners();
     }
@@ -60,7 +61,7 @@ class PointsViewModel extends ChangeNotifier {
       }
       return success;
     } catch (e) {
-      _errorMessage = 'Error adding points: ${e.toString()}';
+      _errorMessage = ErrorHandler.getErrorMessage(e);
       _isLoading = false;
       notifyListeners();
       return false;

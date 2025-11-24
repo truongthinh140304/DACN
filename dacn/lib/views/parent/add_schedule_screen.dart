@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../viewmodels/child_viewmodel.dart';
 import '../../viewmodels/schedule_viewmodel.dart';
+import '../../viewmodels/task_viewmodel.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/services/storage_service.dart';
 import '../../widgets/custom_card.dart';
 import '../../widgets/custom_button.dart';
 import 'package:intl/intl.dart';
+import 'add_task_screen.dart';
 
 class AddScheduleScreen extends StatefulWidget {
   const AddScheduleScreen({super.key});
@@ -143,6 +145,7 @@ class _AddScheduleScreenState extends State<AddScheduleScreen> {
       startTime: startTimeStr,
       endTime: endTimeStr,
       date: dateStr,
+      autoCreateTask: false,
     );
 
     if (success && mounted) {
@@ -156,7 +159,7 @@ class _AddScheduleScreenState extends State<AddScheduleScreen> {
           ),
         ),
       );
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(true);
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -430,6 +433,71 @@ class _AddScheduleScreenState extends State<AddScheduleScreen> {
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.arrow_forward_ios, size: 16),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              // Create task button
+              CustomCard(
+                onTap: () {
+                  if (_selectedChildId == null) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: const Text('Vui lòng chọn trẻ trước'),
+                        backgroundColor: AppColors.error,
+                        behavior: SnackBarBehavior.floating,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    );
+                    return;
+                  }
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const AddTaskScreen(),
+                    ),
+                  );
+                },
+                padding: const EdgeInsets.all(20),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: AppColors.secondaryOrange.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.task_rounded,
+                        color: AppColors.secondaryOrange,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Tạo nhiệm vụ',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Tạo nhiệm vụ mới cho trẻ',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
                             ),
                           ),
                         ],

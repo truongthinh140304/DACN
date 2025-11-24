@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import '../repositories/emotion_repository.dart';
 import '../models/emotion.dart';
+import '../core/utils/error_handler.dart';
+import '../core/utils/date_utils.dart';
 
 class EmotionViewModel extends ChangeNotifier {
   final EmotionRepository _emotionRepository = EmotionRepository();
@@ -14,9 +16,9 @@ class EmotionViewModel extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
 
   Emotion? getTodayEmotion() {
-    final today = DateTime.now().toIso8601String().split('T')[0];
+    final today = DateTime.now();
     try {
-      return _emotions.firstWhere((e) => e.date == today);
+      return _emotions.firstWhere((e) => DateUtilsHelper.isSameDay(e.date, today));
     } catch (e) {
       return null;
     }
@@ -32,7 +34,7 @@ class EmotionViewModel extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     } catch (e) {
-      _errorMessage = 'Error loading emotions: ${e.toString()}';
+      _errorMessage = ErrorHandler.getErrorMessage(e);
       _isLoading = false;
       notifyListeners();
     }
@@ -67,7 +69,7 @@ class EmotionViewModel extends ChangeNotifier {
         return false;
       }
     } catch (e) {
-      _errorMessage = 'Error creating emotion: ${e.toString()}';
+      _errorMessage = ErrorHandler.getErrorMessage(e);
       _isLoading = false;
       notifyListeners();
       return false;

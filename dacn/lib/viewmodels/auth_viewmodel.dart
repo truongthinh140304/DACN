@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../repositories/auth_repository.dart';
 import '../models/parent.dart';
+import '../core/utils/error_handler.dart';
 
 class AuthViewModel extends ChangeNotifier {
   final AuthRepository _authRepository = AuthRepository();
@@ -32,7 +33,7 @@ class AuthViewModel extends ChangeNotifier {
         return false;
       }
     } catch (e) {
-      _errorMessage = 'Registration failed: ${e.toString()}';
+      _errorMessage = ErrorHandler.getErrorMessage(e);
       _isLoading = false;
       notifyListeners();
       return false;
@@ -58,7 +59,7 @@ class AuthViewModel extends ChangeNotifier {
         return false;
       }
     } catch (e) {
-      _errorMessage = 'Login failed: ${e.toString()}';
+      _errorMessage = ErrorHandler.getErrorMessage(e);
       _isLoading = false;
       notifyListeners();
       return false;

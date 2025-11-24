@@ -1,6 +1,7 @@
 import '../core/constants/api_constants.dart';
 import '../core/services/api_service.dart';
 import '../core/services/storage_service.dart';
+import '../core/utils/error_handler.dart';
 import '../models/parent.dart';
 
 class AuthRepository {
@@ -41,7 +42,7 @@ class AuthRepository {
     } catch (e) {
       return {
         'success': false,
-        'message': 'Error: ${e.toString()}',
+        'message': ErrorHandler.getErrorMessage(e),
       };
     }
   }
@@ -79,7 +80,7 @@ class AuthRepository {
     } catch (e) {
       return {
         'success': false,
-        'message': 'Error: ${e.toString()}',
+        'message': ErrorHandler.getErrorMessage(e),
       };
     }
   }

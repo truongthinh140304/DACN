@@ -66,67 +66,84 @@ class _CustomButtonState extends State<CustomButton>
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: widget.onPressed != null ? _handleTapDown : null,
-      onTapUp: widget.onPressed != null ? _handleTapUp : null,
-      onTapCancel: widget.onPressed != null ? _handleTapCancel : null,
-      onTap: widget.isLoading ? null : widget.onPressed,
-      child: ScaleTransition(
-        scale: _scaleAnimation,
-        child: Container(
-          width: widget.width,
-          height: widget.height,
-          decoration: BoxDecoration(
-            gradient: widget.useGradient && widget.onPressed != null
-                ? AppColors.primaryGradient
-                : null,
-            color: widget.useGradient
-                ? null
-                : (widget.backgroundColor ?? AppColors.primaryBlue),
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: widget.onPressed != null
-                ? [
-                    BoxShadow(
-                      color: (widget.backgroundColor ?? AppColors.primaryBlue)
-                          .withOpacity(0.3),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
+    final minHeight = widget.height < 48 ? 48.0 : widget.height;
+    
+    return Material(
+      color: Colors.transparent,
+      child: GestureDetector(
+        onTapDown: widget.onPressed != null && !widget.isLoading ? _handleTapDown : null,
+        onTapUp: widget.onPressed != null && !widget.isLoading ? _handleTapUp : null,
+        onTapCancel: widget.onPressed != null && !widget.isLoading ? _handleTapCancel : null,
+        child: InkWell(
+          onTap: widget.isLoading ? null : widget.onPressed,
+          borderRadius: BorderRadius.circular(16),
+          child: ScaleTransition(
+            scale: _scaleAnimation,
+            child: Container(
+              width: widget.width,
+              height: minHeight,
+              constraints: BoxConstraints(
+                minHeight: 48,
+                minWidth: widget.width ?? 48,
+              ),
+              decoration: BoxDecoration(
+                gradient: widget.useGradient && widget.onPressed != null
+                    ? AppColors.primaryGradient
+                    : null,
+                color: widget.useGradient
+                    ? null
+                    : (widget.backgroundColor ?? AppColors.primaryBlue),
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: widget.onPressed != null
+                    ? [
+                        BoxShadow(
+                          color: (widget.backgroundColor ?? AppColors.primaryBlue)
+                              .withOpacity(0.3),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: widget.isLoading
+                  ? const Center(
+                      child: SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                        ),
+                      ),
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (widget.icon != null) ...[
+                          Icon(
+                            widget.icon,
+                            color: widget.textColor ?? AppColors.textWhite,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        Flexible(
+                          child: Text(
+                            widget.text,
+                            style: TextStyle(
+                              color: widget.textColor ?? AppColors.textWhite,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            textAlign: TextAlign.center,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
                     ),
-                  ]
-                : null,
+            ),
           ),
-          child: widget.isLoading
-              ? const Center(
-                  child: SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                    ),
-                  ),
-                )
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (widget.icon != null) ...[
-                      Icon(
-                        widget.icon,
-                        color: widget.textColor ?? AppColors.textWhite,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                    Text(
-                      widget.text,
-                      style: TextStyle(
-                        color: widget.textColor ?? AppColors.textWhite,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
         ),
       ),
     );

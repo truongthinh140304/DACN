@@ -6,12 +6,14 @@ class HeaderSection extends StatelessWidget {
   final String name;
   final String? avatarUrl;
   final String? subtitle;
+  final VoidCallback? onLogout;
 
   const HeaderSection({
     super.key,
     required this.name,
     this.avatarUrl,
     this.subtitle,
+    this.onLogout,
   });
 
   String _getGreeting() {
@@ -27,8 +29,16 @@ class HeaderSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Lấy chiều cao của status bar để thêm padding
+    final statusBarHeight = MediaQuery.of(context).padding.top;
+    
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.only(
+        top: statusBarHeight + 20,
+        left: 20,
+        right: 20,
+        bottom: 20,
+      ),
       decoration: const BoxDecoration(
         gradient: AppColors.primaryGradient,
         borderRadius: BorderRadius.only(
@@ -93,6 +103,27 @@ class HeaderSection extends StatelessWidget {
                   ],
                 ),
               ),
+              if (onLogout != null)
+                IconButton(
+                  icon: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: Colors.white.withOpacity(0.3),
+                        width: 1,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.logout_rounded,
+                      color: AppColors.textWhite,
+                      size: 20,
+                    ),
+                  ),
+                  onPressed: onLogout,
+                  tooltip: 'Đăng xuất',
+                ),
             ],
           ),
           const SizedBox(height: 16),

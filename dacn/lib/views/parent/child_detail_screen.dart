@@ -3,10 +3,12 @@ import 'package:provider/provider.dart';
 import '../../viewmodels/child_viewmodel.dart';
 import '../../viewmodels/schedule_viewmodel.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/image_utils.dart';
 import '../../widgets/custom_card.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/schedule_tile.dart';
 import '../../widgets/page_container.dart';
+import 'schedule_calendar_screen.dart';
 import '../child/child_home_screen.dart';
 import 'package:intl/intl.dart';
 
@@ -116,7 +118,12 @@ class _ChildDetailScreenState extends State<ChildDetailScreen> {
                           width: 140,
                           height: 140,
                           decoration: BoxDecoration(
-                            gradient: AppColors.primaryGradient,
+                            gradient: child.avatarUrl == null
+                                ? AppColors.primaryGradient
+                                : null,
+                            color: child.avatarUrl != null
+                                ? AppColors.backgroundWhite
+                                : null,
                             shape: BoxShape.circle,
                             boxShadow: [
                               BoxShadow(
@@ -126,17 +133,14 @@ class _ChildDetailScreenState extends State<ChildDetailScreen> {
                               ),
                             ],
                           ),
-                          child: Center(
-                            child: Text(
-                              child.name[0].toUpperCase(),
-                              style: const TextStyle(
-                                color: AppColors.textWhite,
-                                fontSize: 56,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 2,
-                              ),
-                            ),
-                          ),
+                          child: child.avatarUrl != null
+                              ? ClipOval(
+                                  child: _buildAvatarImage(
+                                    child.avatarUrl,
+                                    child.name,
+                                  ),
+                                )
+                              : _buildAvatarFallback(child.name),
                         ),
                         const SizedBox(height: 28),
                         // Name
@@ -217,7 +221,7 @@ class _ChildDetailScreenState extends State<ChildDetailScreen> {
                                 const Icon(
                                   Icons.star_rounded,
                                   size: 24,
-                                  color: AppColors.accentYellow,
+                                  color: AppColors.secondaryOrangeDark,
                                 ),
                                 const SizedBox(width: 10),
                                 Text(
@@ -225,7 +229,7 @@ class _ChildDetailScreenState extends State<ChildDetailScreen> {
                                   style: const TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
-                                    color: AppColors.accentYellow,
+                                    color: AppColors.secondaryOrangeDark,
                                   ),
                                 ),
                               ],
@@ -236,47 +240,6 @@ class _ChildDetailScreenState extends State<ChildDetailScreen> {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  // Start Learning Button with gradient
-                  Container(
-                    decoration: BoxDecoration(
-                      gradient: AppColors.primaryGradient,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primaryBlue.withOpacity(0.4),
-                          blurRadius: 16,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        childViewModel.selectChild(child);
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const ChildHomeScreen(),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.play_circle_filled, size: 28),
-                      label: const Text(
-                        'Bắt đầu học',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        shadowColor: Colors.transparent,
-                        padding: const EdgeInsets.symmetric(vertical: 18),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 32),
                   // Today's Schedule Section with header card
                   Container(
                     padding: const EdgeInsets.all(20),
@@ -408,33 +371,57 @@ class _ChildDetailScreenState extends State<ChildDetailScreen> {
                           ],
                         ),
                         const SizedBox(height: 16),
-                        if (schedules.isEmpty)
-                          Container(
-                            padding: const EdgeInsets.all(24),
-                            decoration: BoxDecoration(
-                              color: AppColors.backgroundWhite,
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: Column(
-                              children: [
-                                Icon(
-                                  Icons.event_note_outlined,
-                                  size: 56,
-                                  color: AppColors.textLight.withOpacity(0.5),
+                        // Calendar button
+                        CustomCard(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const ScheduleCalendarScreen(
+                                  initialChildId: null,
                                 ),
-                                const SizedBox(height: 16),
-                                Text(
-                                  'Chưa có lịch học nào',
+                              ),
+                            ).then((_) {
+                              // Reload data when coming back
+                              _loadData();
+                            });
+                          },
+                          padding: const EdgeInsets.all(16),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  gradient: AppColors.primaryGradient,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Icon(
+                                  Icons.calendar_month,
+                                  color: AppColors.textWhite,
+                                  size: 20,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              const Expanded(
+                                child: Text(
+                                  'Xem lịch học theo lịch',
                                   style: TextStyle(
                                     fontSize: 16,
-                                    color: AppColors.textSecondary,
-                                    fontWeight: FontWeight.w500,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textPrimary,
                                   ),
                                 ),
-                              ],
-                            ),
-                          )
-                        else
+                              ),
+                              const Icon(
+                                Icons.arrow_forward_ios,
+                                size: 16,
+                                color: AppColors.textSecondary,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        if (schedules.isNotEmpty)
                           ...schedules.map((schedule) {
                             final scheduleDate = DateTime.parse(schedule.date);
                             final today = DateTime.now();
@@ -491,12 +478,15 @@ class _ChildDetailScreenState extends State<ChildDetailScreen> {
                                                     color: AppColors.textSecondary,
                                                   ),
                                                   const SizedBox(width: 4),
-                                                  Text(
-                                                    DateFormat('dd/MM/yyyy', 'vi')
-                                                        .format(scheduleDate),
-                                                    style: TextStyle(
-                                                      fontSize: 14,
-                                                      color: AppColors.textSecondary,
+                                                  Flexible(
+                                                    child: Text(
+                                                      DateFormat('dd/MM/yyyy', 'vi')
+                                                          .format(scheduleDate),
+                                                      style: TextStyle(
+                                                        fontSize: 14,
+                                                        color: AppColors.textSecondary,
+                                                      ),
+                                                      overflow: TextOverflow.ellipsis,
                                                     ),
                                                   ),
                                                   const SizedBox(width: 12),
@@ -506,11 +496,14 @@ class _ChildDetailScreenState extends State<ChildDetailScreen> {
                                                     color: AppColors.textSecondary,
                                                   ),
                                                   const SizedBox(width: 4),
-                                                  Text(
-                                                    '${schedule.startTime} - ${schedule.endTime}',
-                                                    style: TextStyle(
-                                                      fontSize: 14,
-                                                      color: AppColors.textSecondary,
+                                                  Flexible(
+                                                    child: Text(
+                                                      '${schedule.startTime} - ${schedule.endTime}',
+                                                      style: TextStyle(
+                                                        fontSize: 14,
+                                                        color: AppColors.textSecondary,
+                                                      ),
+                                                      overflow: TextOverflow.ellipsis,
                                                     ),
                                                   ),
                                                 ],
@@ -528,122 +521,61 @@ class _ChildDetailScreenState extends State<ChildDetailScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  if (schedules.isEmpty)
-                    CustomCard(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        children: [
-                          Icon(
-                            Icons.event_note_outlined,
-                            size: 48,
-                            color: AppColors.textLight,
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            'Chưa có lịch học nào',
-                            style: TextStyle(
-                              fontSize: 16,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  else
-                    ...schedules.map((schedule) {
-                      final scheduleDate = DateTime.parse(schedule.date);
-                      final today = DateTime.now();
-                      final isToday = scheduleDate.year == today.year &&
-                          scheduleDate.month == today.month &&
-                          scheduleDate.day == today.day;
-                      final isPast = scheduleDate.isBefore(today) &&
-                          !isToday;
-
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: CustomCard(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 4,
-                                    height: 40,
-                                    decoration: BoxDecoration(
-                                      color: isPast
-                                          ? AppColors.textLight
-                                          : AppColors.primaryBlue,
-                                      borderRadius: BorderRadius.circular(2),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 16),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          schedule.typeDisplayName,
-                                          style: TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w600,
-                                            color: isPast
-                                                ? AppColors.textLight
-                                                : AppColors.textPrimary,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Row(
-                                          children: [
-                                            Icon(
-                                              Icons.calendar_today,
-                                              size: 14,
-                                              color: AppColors.textSecondary,
-                                            ),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              DateFormat('dd/MM/yyyy', 'vi')
-                                                  .format(scheduleDate),
-                                              style: TextStyle(
-                                                fontSize: 14,
-                                                color: AppColors.textSecondary,
-                                              ),
-                                            ),
-                                            const SizedBox(width: 12),
-                                            Icon(
-                                              Icons.access_time,
-                                              size: 14,
-                                              color: AppColors.textSecondary,
-                                            ),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              '${schedule.startTime} - ${schedule.endTime}',
-                                              style: TextStyle(
-                                                fontSize: 14,
-                                                color: AppColors.textSecondary,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }),
                   const SizedBox(height: 24),
                 ],
               ),
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildAvatarImage(String? avatarUrl, String childName) {
+    if (avatarUrl == null || avatarUrl.isEmpty) {
+      return _buildAvatarFallback(childName);
+    }
+
+    if (avatarUrl.startsWith('data:')) {
+      final bytes = ImageUtils.safeDecodeDataUrl(avatarUrl);
+      if (bytes != null && bytes.isNotEmpty) {
+        return Image.memory(
+          bytes,
+          key: ValueKey(avatarUrl.hashCode),
+          width: 140,
+          height: 140,
+          fit: BoxFit.cover,
+          cacheWidth: 140,
+          cacheHeight: 140,
+          errorBuilder: (context, error, stackTrace) =>
+              _buildAvatarFallback(childName),
+        );
+      }
+      return _buildAvatarFallback(childName);
+    }
+
+    return Image.network(
+      avatarUrl,
+      width: 140,
+      height: 140,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) =>
+          _buildAvatarFallback(childName),
+    );
+  }
+
+  Widget _buildAvatarFallback(String childName) {
+    final fallbackLetter =
+        childName.isNotEmpty ? childName[0].toUpperCase() : '?';
+    return Center(
+      child: Text(
+        fallbackLetter,
+        style: const TextStyle(
+          color: AppColors.textWhite,
+          fontSize: 56,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 2,
+        ),
       ),
     );
   }

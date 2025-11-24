@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../repositories/task_repository.dart';
 import '../models/task.dart';
+import '../core/utils/error_handler.dart';
 
 class TaskViewModel extends ChangeNotifier {
   final TaskRepository _taskRepository = TaskRepository();
@@ -26,7 +27,7 @@ class TaskViewModel extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     } catch (e) {
-      _errorMessage = 'Error loading tasks: ${e.toString()}';
+      _errorMessage = ErrorHandler.getErrorMessage(e);
       _isLoading = false;
       notifyListeners();
     }
@@ -37,6 +38,7 @@ class TaskViewModel extends ChangeNotifier {
     required String title,
     String? description,
     int reward = 0,
+    String? colorHex,
   }) async {
     _isLoading = true;
     _errorMessage = null;
@@ -48,6 +50,7 @@ class TaskViewModel extends ChangeNotifier {
         title: title,
         description: description,
         reward: reward,
+        colorHex: colorHex,
       );
       if (task != null) {
         _tasks.add(task);
@@ -61,7 +64,7 @@ class TaskViewModel extends ChangeNotifier {
         return false;
       }
     } catch (e) {
-      _errorMessage = 'Error creating task: ${e.toString()}';
+      _errorMessage = ErrorHandler.getErrorMessage(e);
       _isLoading = false;
       notifyListeners();
       return false;
@@ -74,21 +77,14 @@ class TaskViewModel extends ChangeNotifier {
     notifyListeners();
 
     try {
+      // Lấy childId từ task trước khi complete
+      final task = _tasks.firstWhere((t) => t.id == taskId, orElse: () => _tasks.first);
+      final childId = task.childId;
+      
       final success = await _taskRepository.completeTask(taskId, password);
       if (success) {
-        final index = _tasks.indexWhere((t) => t.id == taskId);
-        if (index != -1) {
-          _tasks[index] = Task(
-            id: _tasks[index].id,
-            childId: _tasks[index].childId,
-            title: _tasks[index].title,
-            description: _tasks[index].description,
-            reward: _tasks[index].reward,
-            status: 'completed',
-            createdAt: _tasks[index].createdAt,
-            updatedAt: DateTime.now(),
-          );
-        }
+        // Reload tasks từ server để đảm bảo dữ liệu được đồng bộ
+        await loadTasks(childId);
         _isLoading = false;
         notifyListeners();
         return true;
@@ -99,7 +95,7 @@ class TaskViewModel extends ChangeNotifier {
         return false;
       }
     } catch (e) {
-      _errorMessage = 'Error completing task: ${e.toString()}';
+      _errorMessage = ErrorHandler.getErrorMessage(e);
       _isLoading = false;
       notifyListeners();
       return false;

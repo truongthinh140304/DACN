@@ -28,6 +28,7 @@ class ScheduleRepository {
     required String startTime,
     required String endTime,
     String? date,
+    bool autoCreateTask = false,
   }) async {
     try {
       final response = await _apiService.post(
@@ -38,6 +39,7 @@ class ScheduleRepository {
           'start_time': startTime,
           'end_time': endTime,
           'date': date,
+          'auto_create_task': autoCreateTask,
         },
       );
 

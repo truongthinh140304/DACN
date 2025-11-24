@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import '../../core/utils/image_utils.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../viewmodels/child_viewmodel.dart';
@@ -88,10 +89,14 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
     final result = await showDialog<bool>(
       context: context,
       builder: (context) => Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(28),
         ),
         child: Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.85,
+          ),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
@@ -103,13 +108,14 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
             ),
             borderRadius: BorderRadius.circular(28),
           ),
-          padding: const EdgeInsets.all(28),
           child: Form(
             key: _formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                 Row(
                   children: [
                     Container(
@@ -171,9 +177,6 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
                             gradient: _selectedImage == null
                                 ? AppColors.primaryGradient
                                 : null,
-                            color: _selectedImage != null
-                                ? AppColors.backgroundWhite
-                                : null,
                             border: Border.all(
                               color: AppColors.primaryBlue.withOpacity(0.3),
                               width: 3,
@@ -190,7 +193,16 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
                               ? ClipOval(
                                   child: Image.file(
                                     File(_selectedImage!.path),
+                                    width: 120,
+                                    height: 120,
                                     fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) {
+                                      return const Icon(
+                                        Icons.add_photo_alternate_rounded,
+                                        color: AppColors.textWhite,
+                                        size: 48,
+                                      );
+                                    },
                                   ),
                                 )
                               : const Icon(
@@ -237,6 +249,8 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
                 const SizedBox(height: 28),
                 TextFormField(
                   controller: _nameController,
+                  keyboardType: TextInputType.text,
+                  textCapitalization: TextCapitalization.words,
                   decoration: InputDecoration(
                     labelText: 'Tên trẻ',
                     prefixIcon: Container(
@@ -365,7 +379,8 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
                     ),
                   ],
                 ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -747,9 +762,6 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
                             gradient: child.avatarUrl == null
                                 ? AppColors.primaryGradient
                                 : null,
-                            color: child.avatarUrl != null
-                                ? AppColors.backgroundWhite
-                                : null,
                             shape: BoxShape.circle,
                             border: Border.all(
                               color: AppColors.primaryBlue.withOpacity(0.3),
@@ -766,14 +778,11 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
                           child: child.avatarUrl != null
                               ? ClipOval(
                                   child: child.avatarUrl!.startsWith('data:')
-                                      ? Image.memory(
-                                          base64Decode(
-                                            child.avatarUrl!.split(',')[1],
-                                          ),
-                                          fit: BoxFit.cover,
-                                        )
+                                      ? _buildBase64Image(child.avatarUrl!, child.name)
                                       : Image.network(
                                           child.avatarUrl!,
+                                          width: 90,
+                                          height: 90,
                                           fit: BoxFit.cover,
                                           errorBuilder: (context, error, stackTrace) {
                                             return Center(
@@ -1187,6 +1196,62 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
           ),
         );
       }
+    }
+  }
+
+  Widget _buildBase64Image(String dataUrl, String childName) {
+    final bytes = ImageUtils.safeDecodeDataUrl(dataUrl);
+    if (bytes != null && bytes.isNotEmpty) {
+      // Use a key based on dataUrl hash to force rebuild when avatar changes
+      return Image.memory(
+        bytes,
+        key: ValueKey(dataUrl.hashCode),
+        width: 90,
+        height: 90,
+        fit: BoxFit.cover,
+        cacheWidth: 90,
+        cacheHeight: 90,
+        errorBuilder: (context, error, stackTrace) {
+          return Container(
+            width: 90,
+            height: 90,
+            decoration: BoxDecoration(
+              gradient: AppColors.primaryGradient,
+              shape: BoxShape.circle,
+            ),
+            child: Center(
+              child: Text(
+                childName.isNotEmpty ? childName[0].toUpperCase() : '?',
+                style: const TextStyle(
+                  color: AppColors.textWhite,
+                  fontSize: 36,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          );
+        },
+      );
+    } else {
+      // If decoding fails, show fallback
+      return Container(
+        width: 90,
+        height: 90,
+        decoration: BoxDecoration(
+          gradient: AppColors.primaryGradient,
+          shape: BoxShape.circle,
+        ),
+        child: Center(
+          child: Text(
+            childName.isNotEmpty ? childName[0].toUpperCase() : '?',
+            style: const TextStyle(
+              color: AppColors.textWhite,
+              fontSize: 36,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      );
     }
   }
 }

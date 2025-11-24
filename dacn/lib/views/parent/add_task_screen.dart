@@ -4,6 +4,7 @@ import '../../viewmodels/child_viewmodel.dart';
 import '../../viewmodels/task_viewmodel.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/services/storage_service.dart';
+import '../../core/utils/child_color_helper.dart';
 import '../../widgets/custom_card.dart';
 import '../../widgets/custom_button.dart';
 
@@ -21,6 +22,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
   final StorageService _storageService = StorageService();
   int? _selectedChildId;
   double _reward = 0;
+  Color? _selectedColor;
 
   @override
   void initState() {
@@ -61,6 +63,10 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
     }
 
     final taskViewModel = Provider.of<TaskViewModel>(context, listen: false);
+    final colorHex = _selectedColor != null
+        ? '#${_selectedColor!.value.toRadixString(16).substring(2).toUpperCase()}'
+        : null;
+    
     final success = await taskViewModel.createTask(
       childId: _selectedChildId!,
       title: _titleController.text.trim(),
@@ -68,6 +74,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
           ? null
           : _descriptionController.text.trim(),
       reward: _reward.toInt(),
+      colorHex: colorHex,
     );
 
     if (success && mounted) {
@@ -156,7 +163,15 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                         child: Text(child.name),
                       );
                     }).toList(),
-                    onChanged: (value) => setState(() => _selectedChildId = value),
+                    onChanged: (value) {
+                      setState(() {
+                        _selectedChildId = value;
+                        // Tự động chọn màu của trẻ khi chọn trẻ
+                        if (value != null) {
+                          _selectedColor = ChildColorHelper.getColorForChild(value);
+                        }
+                      });
+                    },
                     validator: (value) {
                       if (value == null) {
                         return 'Vui lòng chọn trẻ';
@@ -170,6 +185,8 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
               // Title
               TextFormField(
                 controller: _titleController,
+                keyboardType: TextInputType.text,
+                textCapitalization: TextCapitalization.sentences,
                 decoration: const InputDecoration(
                   labelText: 'Tiêu đề nhiệm vụ',
                   prefixIcon: Icon(Icons.title),
@@ -186,12 +203,127 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
               // Description
               TextFormField(
                 controller: _descriptionController,
+                keyboardType: TextInputType.multiline,
+                textCapitalization: TextCapitalization.sentences,
                 maxLines: 4,
                 decoration: const InputDecoration(
                   labelText: 'Mô tả (tùy chọn)',
                   prefixIcon: Icon(Icons.description),
                   hintText: 'Mô tả chi tiết về nhiệm vụ...',
                 ),
+              ),
+              const SizedBox(height: 24),
+              // Color Selection
+              Consumer<ChildViewModel>(
+                builder: (context, childViewModel, _) {
+                  if (_selectedChildId == null) {
+                    return const SizedBox.shrink();
+                  }
+                  
+                  final availableColors = [
+                    AppColors.primaryBlue,
+                    AppColors.secondaryOrange,
+                    AppColors.accentPurple,
+                    AppColors.accentGreen,
+                    AppColors.accentPink,
+                    Colors.teal,
+                    Colors.amber,
+                    Colors.indigo,
+                    Colors.cyan,
+                    Colors.deepOrange,
+                  ];
+                  
+                  return CustomCard(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                color: AppColors.primaryBlue.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Icon(
+                                Icons.palette,
+                                color: AppColors.primaryBlue,
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Màu hiển thị trên lịch',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4),
+                                  Text(
+                                    'Chọn màu để hiển thị nhiệm vụ trên lịch',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.textLight,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 12,
+                          children: availableColors.map((color) {
+                            final isSelected = _selectedColor == color;
+                            return GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  _selectedColor = color;
+                                });
+                              },
+                              child: Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: color,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: isSelected ? AppColors.textPrimary : Colors.transparent,
+                                    width: isSelected ? 3 : 0,
+                                  ),
+                                  boxShadow: isSelected
+                                      ? [
+                                          BoxShadow(
+                                            color: color.withOpacity(0.5),
+                                            blurRadius: 8,
+                                            offset: const Offset(0, 2),
+                                          ),
+                                        ]
+                                      : null,
+                                ),
+                                child: isSelected
+                                    ? const Icon(
+                                        Icons.check,
+                                        color: Colors.white,
+                                        size: 20,
+                                      )
+                                    : null,
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: 24),
               // Reward Slider

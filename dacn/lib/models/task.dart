@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 class Task {
   final int id;
   final int childId;
@@ -7,6 +9,7 @@ class Task {
   final String status; // 'pending', 'completed', 'approved'
   final DateTime? createdAt;
   final DateTime? updatedAt;
+  final String? colorHex; // Màu hiển thị trên lịch (hex string)
 
   Task({
     required this.id,
@@ -17,6 +20,7 @@ class Task {
     required this.status,
     this.createdAt,
     this.updatedAt,
+    this.colorHex,
   });
 
   factory Task.fromJson(Map<String, dynamic> json) {
@@ -37,6 +41,7 @@ class Task {
           : (json['updatedAt'] != null
               ? DateTime.parse(json['updatedAt'])
               : null),
+      colorHex: json['color_hex'] as String? ?? json['colorHex'] as String?,
     );
   }
 
@@ -50,6 +55,7 @@ class Task {
       'status': status,
       'createdAt': createdAt?.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
+      'color_hex': colorHex,
     };
   }
 

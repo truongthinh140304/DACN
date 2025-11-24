@@ -275,6 +275,8 @@ class _EmotionPickerScreenState extends State<EmotionPickerScreen>
             const SizedBox(height: 12),
             TextField(
               controller: _noteController,
+              keyboardType: TextInputType.multiline,
+              textCapitalization: TextCapitalization.sentences,
               maxLines: 3,
               decoration: const InputDecoration(
                 hintText: 'Viết ghi chú về cảm xúc của bạn...',

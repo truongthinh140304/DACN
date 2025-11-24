@@ -1,5 +1,5 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
+import '../../core/utils/image_utils.dart';
 import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../viewmodels/auth_viewmodel.dart';
@@ -17,7 +17,8 @@ import 'manage_children_screen.dart';
 import 'add_schedule_screen.dart';
 import 'add_task_screen.dart';
 import 'reports_screen.dart';
-import '../child/child_home_screen.dart';
+import '../child/child_selection_screen.dart';
+import 'schedule_calendar_screen.dart';
 
 class ParentHomeScreen extends StatefulWidget {
   const ParentHomeScreen({super.key});
@@ -29,6 +30,7 @@ class ParentHomeScreen extends StatefulWidget {
 class _ParentHomeScreenState extends State<ParentHomeScreen> {
   final StorageService _storageService = StorageService();
   int _selectedIndex = 0;
+  int? _selectedChildIdForStats; // Trẻ được chọn để xem thống kê
 
   @override
   void initState() {
@@ -45,6 +47,7 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
       // Load data for first child if available
       if (childViewModel.children.isNotEmpty) {
         final firstChild = childViewModel.children.first;
+        _selectedChildIdForStats = firstChild.id;
         await _loadChildData(firstChild.id);
       }
     }
@@ -153,43 +156,12 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.backgroundLight,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 8.0),
-            child: IconButton(
-              icon: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppColors.backgroundWhite,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.logout_rounded,
-                  color: AppColors.error,
-                  size: 20,
-                ),
-              ),
-              onPressed: () => _showLogoutDialog(),
-              tooltip: 'Đăng xuất',
-            ),
-          ),
-        ],
-      ),
       body: IndexedStack(
         index: _selectedIndex,
         children: [
           _buildDashboard(),
           const ManageChildrenScreen(),
+          const ScheduleCalendarScreen(),
           const ReportsScreen(),
         ],
       ),
@@ -228,6 +200,11 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
             label: 'Quản lý trẻ',
           ),
           BottomNavigationBarItem(
+            icon: Icon(Icons.calendar_month_outlined),
+            activeIcon: Icon(Icons.calendar_month),
+            label: 'Lịch học',
+          ),
+          BottomNavigationBarItem(
             icon: Icon(Icons.analytics_outlined),
             activeIcon: Icon(Icons.analytics),
             label: 'Báo cáo',
@@ -248,6 +225,7 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
               child: HeaderSection(
                 name: parentName,
                 subtitle: 'Quản lý thời gian và hoạt động của trẻ',
+                onLogout: _showLogoutDialog,
               ),
             ),
             SliverToBoxAdapter(
@@ -263,7 +241,6 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                   final children = childViewModel.children;
                   final todaySchedules = scheduleViewModel.getTodaySchedules();
                   final completedTasks = taskViewModel.completedTasks;
-                  final pendingTasks = taskViewModel.pendingTasks;
 
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -290,16 +267,16 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                               icon: Icons.task_alt,
                               title: 'Nhiệm vụ',
                               value: '${completedTasks.length}/${taskViewModel.tasks.length}',
-                              color: AppColors.primaryBlue,
-                              gradient: AppColors.primaryGradient,
+                              color: AppColors.secondaryOrange,
+                              gradient: AppColors.secondaryGradient,
                             ),
                             const SizedBox(width: 12),
                             _buildSummaryCard(
                               icon: Icons.schedule,
                               title: 'Lịch trình',
                               value: '${todaySchedules.length}',
-                              color: AppColors.secondaryOrange,
-                              gradient: AppColors.secondaryGradient,
+                              color: AppColors.primaryBlue,
+                              gradient: AppColors.primaryGradient,
                             ),
                             const SizedBox(width: 12),
                             _buildSummaryCard(
@@ -379,9 +356,9 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                               child: _buildActionCard(
                                 icon: Icons.analytics_rounded,
                                 title: 'Xem báo cáo',
-                                color: AppColors.accentPurple,
+                                color: AppColors.accentPink,
                                 onTap: () {
-                                  setState(() => _selectedIndex = 2);
+                                  setState(() => _selectedIndex = 3);
                                 },
                               ),
                             ),
@@ -390,7 +367,7 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                               child: _buildActionCard(
                                 icon: Icons.child_care_rounded,
                                 title: 'Chế độ trẻ',
-                                color: AppColors.accentPink,
+                                color: AppColors.accentPurple,
                                 onTap: () {
                                   if (children.isEmpty) {
                                     _showSnackBar('Vui lòng thêm trẻ trước');
@@ -398,7 +375,7 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                                   }
                                   Navigator.of(context).push(
                                     MaterialPageRoute(
-                                      builder: (_) => const ChildHomeScreen(),
+                                      builder: (_) => const ChildSelectionScreen(),
                                     ),
                                   );
                                 },
@@ -409,14 +386,20 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                       ),
                       const SizedBox(height: 24),
                       // Chart Section
-                      if (taskViewModel.tasks.isNotEmpty) ...[
+                      if (children.isNotEmpty) ...[
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Text(
-                            'Thống kê nhiệm vụ',
-                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Thống kê nhiệm vụ',
+                                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              _buildChildSelector(children, childViewModel),
+                            ],
                           ),
                         ),
                         const SizedBox(height: 16),
@@ -568,10 +551,106 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
     );
   }
 
+  Widget _buildChildSelector(List children, ChildViewModel childViewModel) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.primaryBlue.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: AppColors.primaryBlue.withOpacity(0.3),
+          width: 1,
+        ),
+      ),
+      child: DropdownButton<int>(
+        value: _selectedChildIdForStats,
+        isDense: true,
+        underline: const SizedBox.shrink(),
+        icon: Icon(
+          Icons.arrow_drop_down,
+          color: AppColors.primaryBlue,
+          size: 20,
+        ),
+        style: TextStyle(
+          color: AppColors.primaryBlue,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+        items: children.map<DropdownMenuItem<int>>((child) {
+          return DropdownMenuItem<int>(
+            value: child.id,
+            child: Text(
+              child.name,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          );
+        }).toList(),
+        onChanged: (int? newChildId) async {
+          if (newChildId != null && newChildId != _selectedChildIdForStats) {
+            setState(() {
+              _selectedChildIdForStats = newChildId;
+            });
+            await _loadChildData(newChildId);
+          }
+        },
+      ),
+    );
+  }
+
   Widget _buildTaskChart(TaskViewModel taskViewModel) {
-    final completed = taskViewModel.completedTasks.length.toDouble();
-    final pending = taskViewModel.pendingTasks.length.toDouble();
-    final total = taskViewModel.tasks.length.toDouble();
+    // TaskViewModel đã load tasks theo childId rồi, nên không cần lọc lại
+    // Nhưng để chắc chắn, vẫn lọc theo childId được chọn
+    final childTasks = _selectedChildIdForStats != null
+        ? taskViewModel.tasks
+            .where((task) => task.childId == _selectedChildIdForStats)
+            .toList()
+        : taskViewModel.tasks;
+    
+    final completed = childTasks
+        .where((task) => task.status == 'completed' || task.status == 'approved')
+        .length
+        .toDouble();
+    final pending = childTasks
+        .where((task) => task.status == 'pending')
+        .length
+        .toDouble();
+    final total = childTasks.length.toDouble();
+    
+    if (childTasks.isEmpty) {
+      return CustomCard(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          children: [
+            Icon(
+              Icons.bar_chart_outlined,
+              size: 64,
+              color: AppColors.textLight,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Chưa có nhiệm vụ nào',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 16,
+              ),
+            ),
+            if (_selectedChildIdForStats != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Hãy thêm nhiệm vụ cho trẻ này',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 14,
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
 
     return CustomCard(
       padding: const EdgeInsets.all(20),
@@ -673,9 +752,6 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
               gradient: child.avatarUrl == null
                   ? AppColors.primaryGradient
                   : null,
-              color: child.avatarUrl != null
-                  ? AppColors.backgroundWhite
-                  : null,
               borderRadius: BorderRadius.circular(16),
               border: child.avatarUrl != null
                   ? Border.all(
@@ -688,14 +764,11 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                 ? ClipRRect(
                     borderRadius: BorderRadius.circular(14),
                     child: child.avatarUrl!.startsWith('data:')
-                        ? Image.memory(
-                            base64Decode(
-                              child.avatarUrl!.split(',')[1],
-                            ),
-                            fit: BoxFit.cover,
-                          )
+                        ? _buildBase64Image(child.avatarUrl!, child.name)
                         : Image.network(
                             child.avatarUrl!,
+                            width: 56,
+                            height: 56,
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) {
                               return Center(
@@ -774,6 +847,42 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
         ],
       ),
     );
+  }
+
+  Widget _buildBase64Image(String dataUrl, String childName) {
+    final bytes = ImageUtils.safeDecodeDataUrl(dataUrl);
+    if (bytes != null) {
+      return Image.memory(
+        bytes,
+        width: 56,
+        height: 56,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) {
+          return Center(
+            child: Text(
+              childName.isNotEmpty ? childName[0].toUpperCase() : '?',
+              style: const TextStyle(
+                color: AppColors.textWhite,
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          );
+        },
+      );
+    } else {
+      // If decoding fails, show fallback
+      return Center(
+        child: Text(
+          childName.isNotEmpty ? childName[0].toUpperCase() : '?',
+          style: const TextStyle(
+            color: AppColors.textWhite,
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      );
+    }
   }
 
   void _showSnackBar(String message) {

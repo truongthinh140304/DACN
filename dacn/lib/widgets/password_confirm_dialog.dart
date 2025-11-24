@@ -134,6 +134,7 @@ class _PasswordConfirmDialogState extends State<PasswordConfirmDialog> {
               ],
               TextFormField(
                 controller: _passwordController,
+                keyboardType: TextInputType.visiblePassword,
                 obscureText: _obscurePassword,
                 decoration: InputDecoration(
                   labelText: 'Mật khẩu',

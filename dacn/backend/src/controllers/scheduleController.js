@@ -1,8 +1,8 @@
-const { Schedule, Child } = require('../models');
+const { Schedule, Child, Task } = require('../models');
 
 const createSchedule = async (req, res) => {
   try {
-    const { child_id, type, start_time, end_time, date } = req.body;
+    const { child_id, type, start_time, end_time, date, auto_create_task } = req.body;
 
     if (!child_id || !type || !start_time || !end_time) {
       return res.status(400).json({
@@ -34,6 +34,38 @@ const createSchedule = async (req, res) => {
       end_time,
       date: date || new Date().toISOString().split('T')[0]
     });
+
+    // Tự động tạo task chỉ khi auto_create_task = true (mặc định false - phụ huynh tự tạo)
+    if (auto_create_task === true) {
+      // Tạo title cho task dựa trên type
+      const taskTitles = {
+        'study': 'Hoàn thành lịch học tập',
+        'play': 'Tham gia hoạt động vui chơi',
+        'sleep': 'Đi ngủ đúng giờ',
+        'meal': 'Ăn uống đúng giờ',
+        'other': 'Hoàn thành lịch trình'
+      };
+      
+      const taskTitle = taskTitles[type] || 'Hoàn thành lịch trình';
+      const taskDescription = `${taskTitle} từ ${start_time} đến ${end_time}`;
+      
+      // Tạo task với reward mặc định (có thể tùy chỉnh)
+      const rewards = {
+        'study': 10,
+        'play': 5,
+        'sleep': 5,
+        'meal': 5,
+        'other': 5
+      };
+      
+      await Task.create({
+        child_id,
+        title: taskTitle,
+        description: taskDescription,
+        reward: rewards[type] || 5,
+        status: 'pending'
+      });
+    }
 
     res.status(201).json({
       success: true,

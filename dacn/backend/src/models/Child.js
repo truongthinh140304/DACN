@@ -28,7 +28,8 @@ const Child = sequelize.define('Child', {
     }
   },
   avatar_url: {
-    type: DataTypes.STRING(500),
+    // Base64 chuỗi có thể rất dài nên dùng LONGTEXT thay vì VARCHAR
+    type: DataTypes.TEXT('long'),
     allowNull: true,
     defaultValue: null
   }
